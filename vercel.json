@@ -1,0 +1,9 @@
+{
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/", "destination": "/gym/index.html" },
+    { "source": "/gym", "destination": "/gym/index.html" },
+    { "source": "/terms", "destination": "/gym/terms.html" },
+    { "source": "/privacy", "destination": "/gym/privacy.html" }
+  ]
+}
