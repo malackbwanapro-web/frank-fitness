@@ -1,6 +1,6 @@
-/**
+﻿/**
  * 4-Step Interactive Transformation Blueprint Wizard Engine
- * Frank Fitness & Performance — Diani & Ukunda, Kenya
+ * KIMOGAINS FITNESS — Diani & Ukunda, Kenya
  */
 
 // Fitness Calculation Constants
@@ -403,7 +403,7 @@ I'd like to book a consultation call to lock in my location and start!`;
     // Top Brand Name
     ctx.fillStyle = '#CCFF00';
     ctx.font = 'bold 36px sans-serif';
-    ctx.fillText('FRANK FITNESS & PERFORMANCE', centerX, 85);
+    ctx.fillText('KIMOGAINS FITNESS', centerX, 85);
 
     // Subheader Area
     ctx.fillStyle = '#94A3B8';

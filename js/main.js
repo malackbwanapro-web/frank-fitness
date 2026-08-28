@@ -1,6 +1,6 @@
-/**
+﻿/**
  * Main Interactive Script & Features
- * Frank Fitness & Performance
+ * Kimogains Fitness
  */
 
 document.addEventListener('DOMContentLoaded', () => {
