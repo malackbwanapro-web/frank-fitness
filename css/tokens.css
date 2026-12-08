@@ -1,0 +1,64 @@
+/* Hallmark · v2.0.0 · tokens · redesign: restyle · genre: atmospheric · job: book · theme: brand */
+
+:root {
+  --font-heading: 'Bebas Neue', sans-serif;
+  --font-body: 'Outfit', sans-serif;
+
+  /* Surfaces (tinted darks, no pure #000000 / #FFFFFF) */
+  --color-bg-dark: #0B0F17;
+  --color-bg-alt: #070A0F;
+  --color-card: #131924;
+  --color-card-deep: #0D1117;
+  --color-card-border: #1F2937;
+  --color-card-hover: #1A2232;
+  --color-nav-glass: rgba(11, 15, 23, 0.88);
+  --color-nav-border: rgba(244, 247, 250, 0.08);
+
+  /* Accent & Paired Ink */
+  --color-lime: #CCFF00;
+  --color-lime-bright: #D8FF33;
+  --color-lime-light: #E2FF66;
+  --color-lime-dark: #A3E635;
+  --color-accent-ink: #080B10;
+
+  --color-lime-tint-08: rgba(204, 255, 0, 0.08);
+  --color-lime-tint-10: rgba(204, 255, 0, 0.10);
+  --color-lime-tint-12: rgba(204, 255, 0, 0.12);
+  --color-lime-tint-15: rgba(204, 255, 0, 0.15);
+  --color-lime-tint-16: rgba(204, 255, 0, 0.16);
+  --color-lime-tint-18: rgba(204, 255, 0, 0.18);
+  --color-lime-tint-20: rgba(204, 255, 0, 0.20);
+  --color-lime-tint-25: rgba(204, 255, 0, 0.25);
+  --color-lime-tint-30: rgba(204, 255, 0, 0.30);
+  --color-lime-glow: rgba(204, 255, 0, 0.35);
+  --color-lime-tint-40: rgba(204, 255, 0, 0.40);
+  --color-lime-tint-50: rgba(204, 255, 0, 0.50);
+  --color-lime-tint-70: rgba(204, 255, 0, 0.70);
+
+  /* Text & Borders */
+  --color-text-bright: #F4F7FA;
+  --color-text-main: #F3F6FA;
+  --color-text-muted: #94A3B8;
+  --color-text-dim: #66758A;
+  --color-badge-bg: rgba(31, 41, 55, 0.8);
+  --color-badge-border: rgba(51, 65, 85, 0.8);
+  --color-error: #F87171;
+  --color-error-tint: rgba(248, 113, 113, 0.12);
+  --color-overlay-deep: rgba(13, 17, 23, 0.95);
+  --color-overlay-mid: rgba(13, 17, 23, 0.25);
+  --color-shadow-heavy: rgba(4, 7, 12, 0.7);
+  --color-shadow-mid: rgba(4, 7, 12, 0.55);
+
+  /* WhatsApp */
+  --whatsapp-green: #25D366;
+  --whatsapp-hover: #20BA5A;
+  --whatsapp-glow: rgba(37, 211, 102, 0.35);
+
+  /* 4px Spacing Scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+}

@@ -3,541 +3,564 @@
  * KIMOGAINS FITNESS — Diani & Ukunda, Kenya
  */
 
-// Fitness Calculation Constants
-const CALCULATOR_CONFIG = {
-  TDEE_MULTIPLIER: 1.45,
-  PROTEIN_GRAMS_PER_KG: 2.2,
-  FAT_CALORIE_RATIO: 0.25,
-  MIN_CALORIES_MALE: 1500,
-  MIN_CALORIES_FEMALE: 1200,
-  SURPLUS_HYPERTROPHY: 350,
-  DEFICIT_GET_LEAN: 500,
-  DEFICIT_WEIGHT_LOSS: 700,
-};
+function getCalculatorCoreServices() {
+  if (typeof window !== 'undefined' && window.KimogainsCore) {
+    return window.KimogainsCore;
+  }
+  if (typeof require === 'function') {
+    return require('./config.js');
+  }
+  throw new Error('KimogainsCore configuration is required before calculator.js');
+}
 
-document.addEventListener('DOMContentLoaded', () => {
+const GOAL_TITLES = Object.freeze({
+  get_bigger: 'Get Bigger & Pack On Muscle',
+  get_lean: 'Get Lean & Shred Body Fat',
+  weight_loss: 'Significant Weight Loss & Reset',
+  recomp: 'Body Recomposition (Build Muscle + Burn Fat)',
+});
+
+const PHYSIQUE_TITLES = Object.freeze({
+  weight_loss_major: 'Major Fat Loss Target',
+  recomp: 'Recomposition / Soft Build',
+  muscle_base: 'Lean / Athletic Base',
+  metabolic_reset: 'Metabolic Reset & Weight Loss',
+});
+
+const VENUE_RECOMMENDATIONS = Object.freeze({
+  home_visit: {
+    venueLabel: 'Home / Villa Visit (Diani & Ukunda)',
+    matchedPackageName: '1-on-1 Personal Training (Home Visit)',
+  },
+  partner_gym: {
+    venueLabel: "Frank's Recommended Partner Gym (Diani/Ukunda)",
+    matchedPackageName: '1-on-1 Personal Training (Partner Gym)',
+  },
+  client_gym: {
+    venueLabel: "Client's Preferred Gym / Resort Facility",
+    matchedPackageName: '1-on-1 Personal Training (Client Gym)',
+  },
+  online: {
+    venueLabel: '100% Online Coaching (Global Remote)',
+    matchedPackageName: 'Monthly Programme / Online Coaching',
+  },
+});
+
+function convertPoundsToKilograms(pounds) {
+  const { KIMOGAINS_CONFIG } = getCalculatorCoreServices();
+  return pounds / KIMOGAINS_CONFIG.LBS_PER_KG;
+}
+
+function convertKilogramsToPounds(kilograms) {
+  const { KIMOGAINS_CONFIG } = getCalculatorCoreServices();
+  return kilograms * KIMOGAINS_CONFIG.LBS_PER_KG;
+}
+
+function getGoalTitle(goalKey) {
+  return GOAL_TITLES[goalKey] || 'Body Transformation';
+}
+
+function getPhysiqueTitle(physiqueKey) {
+  return PHYSIQUE_TITLES[physiqueKey] || 'Starting Point';
+}
+
+function resolveVenueRecommendation(formatKey) {
+  return VENUE_RECOMMENDATIONS[formatKey] || VENUE_RECOMMENDATIONS.home_visit;
+}
+
+function resolveCalorieStrategy(selectedGoal, tdee, weeks, calcConfig) {
+  const strategies = {
+    get_bigger: {
+      calories: tdee + calcConfig.SURPLUS_HYPERTROPHY,
+      strategyText: `Progressive Hypertrophy Surplus (+${calcConfig.SURPLUS_HYPERTROPHY} kcal/day). High protein allocation to maximize muscle synthesis during your ${weeks}-week mass phase.`,
+    },
+    get_lean: {
+      calories: tdee - calcConfig.DEFICIT_GET_LEAN,
+      strategyText: `Controlled Caloric Deficit (-${calcConfig.DEFICIT_GET_LEAN} kcal/day). Preserves lean muscle mass while systematically shedding body fat over ${weeks} weeks.`,
+    },
+    weight_loss: {
+      calories: tdee - calcConfig.DEFICIT_WEIGHT_LOSS,
+      strategyText: `Structured Metabolic Deficit (-${calcConfig.DEFICIT_WEIGHT_LOSS} kcal/day). Designed for substantial scale weight reduction over your ${weeks}-week roadmap.`,
+    },
+    recomp: {
+      calories: tdee,
+      strategyText: `Metabolic Recomposition (Maintenance Calories). Swaps fat mass for lean muscle definition over ${weeks} weeks.`,
+    },
+  };
+
+  return strategies[selectedGoal] || strategies.get_lean;
+}
+
+function calculateBlueprintMetrics(profileInput) {
+  const { KIMOGAINS_CONFIG } = getCalculatorCoreServices();
+  const calcConfig = KIMOGAINS_CONFIG.CALCULATOR;
+
+  const weightKg = profileInput.isKg
+    ? profileInput.rawWeight
+    : convertPoundsToKilograms(profileInput.rawWeight);
+
+  const bmrOffset = profileInput.gender === 'male' ? 5 : -161;
+  const bmr = 10 * weightKg + 6.25 * profileInput.heightCm - 5 * profileInput.age + bmrOffset;
+  const tdee = bmr * calcConfig.TDEE_MULTIPLIER;
+
+  const { calories, strategyText } = resolveCalorieStrategy(
+    profileInput.selectedGoal,
+    tdee,
+    profileInput.weeks,
+    calcConfig
+  );
+
+  const minCalories =
+    profileInput.gender === 'male' ? calcConfig.MIN_CALORIES_MALE : calcConfig.MIN_CALORIES_FEMALE;
+  const targetCalories = Math.round(Math.max(calories, minCalories));
+
+  const proteinGrams = Math.round(weightKg * calcConfig.PROTEIN_GRAMS_PER_KG);
+  const proteinCalories = proteinGrams * calcConfig.CALORIES_PER_GRAM_PROTEIN;
+  const fatCalories = targetCalories * calcConfig.FAT_CALORIE_RATIO;
+  const fatGrams = Math.round(fatCalories / calcConfig.CALORIES_PER_GRAM_FAT);
+  const carbCalories = Math.max(0, targetCalories - (proteinCalories + fatCalories));
+  const carbGrams = Math.round(carbCalories / calcConfig.CALORIES_PER_GRAM_CARB);
+
+  const targetDate = new Date();
+  targetDate.setDate(targetDate.getDate() + profileInput.weeks * 7);
+  const formattedDate = targetDate.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+
+  const { venueLabel, matchedPackageName } = resolveVenueRecommendation(profileInput.format);
+
+  return {
+    gender: profileInput.gender,
+    weight: `${profileInput.rawWeight} ${profileInput.isKg ? 'kg' : 'lbs'}`,
+    age: profileInput.age,
+    goalTitle: getGoalTitle(profileInput.selectedGoal),
+    physiqueTitle: getPhysiqueTitle(profileInput.selectedPhysique),
+    venueLabel,
+    targetCalories,
+    bmr: Math.round(bmr),
+    tdee: Math.round(tdee),
+    proteinGrams,
+    carbGrams,
+    fatGrams,
+    weeks: profileInput.weeks,
+    formattedDate,
+    matchedPackageName,
+    strategyText,
+  };
+}
+
+function buildBlueprintWhatsAppMessage(blueprintData) {
+  return [
+    'Hi Coach Frank! I completed the Transformation Blueprint Wizard on your website:',
+    '',
+    '*MY TRANSFORMATION BLUEPRINT:*',
+    `- Starting Weight: ${blueprintData.weight} (${blueprintData.gender}, ${blueprintData.age} yrs)`,
+    `- Starting Status: ${blueprintData.physiqueTitle}`,
+    `- Primary Goal: *${blueprintData.goalTitle}*`,
+    `- Preferred Location/Venue: *${blueprintData.venueLabel}*`,
+    `- Target Completion Date: *${blueprintData.formattedDate}* (${blueprintData.weeks} Weeks)`,
+    '',
+    '*MY DAILY TARGETS:*',
+    `- Calories: *${blueprintData.targetCalories} kcal/day*`,
+    `- Macros: ${blueprintData.proteinGrams}g Protein | ${blueprintData.carbGrams}g Carbs | ${blueprintData.fatGrams}g Fat`,
+    `- Recommended Plan: *${blueprintData.matchedPackageName}*`,
+    '',
+    "I'd like to book a consultation call to lock in my location and start!",
+  ].join('\n');
+}
+
+function initializeBlueprintWizard() {
   const wizardContainer = document.getElementById('transformation-wizard');
   if (!wizardContainer) return;
 
-  // State Management
-  let currentStep = 1;
-  let isKg = true; // Weight unit state
-  let latestBlueprintData = null; // Saved blueprint data for PNG export
+  const { ContactDispatchService } = getCalculatorCoreServices();
+  const state = { currentStep: 1, isKg: true, latestBlueprintData: null };
 
-  // DOM Step Containers
-  const stepContainers = {
-    1: document.getElementById('wizard-step-1'),
-    2: document.getElementById('wizard-step-2'),
-    3: document.getElementById('wizard-step-3'),
-    4: document.getElementById('wizard-step-4'),
+  const elements = collectWizardDomElements();
+  bindUnitToggleHandlers(elements, state);
+  bindSliderInputHandlers(elements, state);
+  bindStepNavigationHandlers(elements, state, ContactDispatchService);
+  updateInputLabels(elements, state);
+}
+
+function collectWizardDomElements() {
+  return {
+    stepContainers: {
+      1: document.getElementById('wizard-step-1'),
+      2: document.getElementById('wizard-step-2'),
+      3: document.getElementById('wizard-step-3'),
+      4: document.getElementById('wizard-step-4'),
+    },
+    stepText: document.getElementById('wizard-step-text'),
+    progressBars: document.querySelectorAll('.wizard-progress-bar'),
+    stepIndicators: document.querySelectorAll('.wizard-step-indicator'),
+    unitToggleKg: document.getElementById('wiz-unit-kg'),
+    unitToggleLbs: document.getElementById('wiz-unit-lbs'),
+    weightInput: document.getElementById('wiz-weight'),
+    weightVal: document.getElementById('wiz-weight-val'),
+    ageInput: document.getElementById('wiz-age'),
+    ageVal: document.getElementById('wiz-age-val'),
+    heightInput: document.getElementById('wiz-height'),
+    heightVal: document.getElementById('wiz-height-val'),
+    timelineSelect: document.getElementById('wiz-timeline'),
+    formatSelect: document.getElementById('wiz-format'),
+    btnNext1: document.getElementById('btn-next-1'),
+    btnNext2: document.getElementById('btn-next-2'),
+    btnNext3: document.getElementById('btn-next-3'),
+    btnBack2: document.getElementById('btn-back-2'),
+    btnBack3: document.getElementById('btn-back-3'),
+    btnReset4: document.getElementById('btn-reset-4'),
+    downloadPngBtn: document.getElementById('wiz-download-png-btn'),
+    outCalories: document.getElementById('wiz-out-calories'),
+    outBmr: document.getElementById('wiz-out-bmr'),
+    outTdee: document.getElementById('wiz-out-tdee'),
+    outProtein: document.getElementById('wiz-out-protein'),
+    outCarbs: document.getElementById('wiz-out-carbs'),
+    outFat: document.getElementById('wiz-out-fat'),
+    outTargetDate: document.getElementById('wiz-out-target-date'),
+    outStrategyText: document.getElementById('wiz-out-strategy-text'),
+    outMatchedPackage: document.getElementById('wiz-out-matched-package'),
+    whatsappBtn: document.getElementById('wiz-whatsapp-btn'),
+  };
+}
+
+function bindUnitToggleHandlers(elements, state) {
+  const { unitToggleKg, unitToggleLbs, weightInput } = elements;
+  if (!unitToggleKg || !unitToggleLbs || !weightInput) return;
+
+  unitToggleKg.addEventListener('click', () => {
+    if (state.isKg) return;
+    state.isKg = true;
+    applyUnitToggleClasses(unitToggleKg, unitToggleLbs);
+
+    const convertedKg = Math.round(convertPoundsToKilograms(parseFloat(weightInput.value) || 165));
+    weightInput.min = '40';
+    weightInput.max = '160';
+    weightInput.value = String(Math.min(160, Math.max(40, convertedKg)));
+    updateInputLabels(elements, state);
+  });
+
+  unitToggleLbs.addEventListener('click', () => {
+    if (!state.isKg) return;
+    state.isKg = false;
+    applyUnitToggleClasses(unitToggleLbs, unitToggleKg);
+
+    const convertedLbs = Math.round(convertKilogramsToPounds(parseFloat(weightInput.value) || 75));
+    weightInput.min = '90';
+    weightInput.max = '350';
+    weightInput.value = String(Math.min(350, Math.max(90, convertedLbs)));
+    updateInputLabels(elements, state);
+  });
+}
+
+function applyUnitToggleClasses(activeButton, inactiveButton) {
+  activeButton.classList.add('bg-lime-400', 'text-black');
+  activeButton.classList.remove('bg-dark-900', 'text-slate-400');
+  inactiveButton.classList.remove('bg-lime-400', 'text-black');
+  inactiveButton.classList.add('bg-dark-900', 'text-slate-400');
+}
+
+function bindSliderInputHandlers(elements, state) {
+  [elements.weightInput, elements.ageInput, elements.heightInput].forEach((inputElement) => {
+    inputElement?.addEventListener('input', () => updateInputLabels(elements, state));
+  });
+}
+
+function updateInputLabels(elements, state) {
+  if (elements.weightVal && elements.weightInput) {
+    elements.weightVal.textContent = `${elements.weightInput.value} ${state.isKg ? 'kg' : 'lbs'}`;
+  }
+  if (elements.ageVal && elements.ageInput) {
+    elements.ageVal.textContent = `${elements.ageInput.value} yrs`;
+  }
+  if (elements.heightVal && elements.heightInput) {
+    elements.heightVal.textContent = `${elements.heightInput.value} cm`;
+  }
+}
+
+function bindStepNavigationHandlers(elements, state, contactService) {
+  const navigateToStep = (stepNumber) => {
+    state.currentStep = stepNumber;
+    updateWizardStepVisibility(elements, stepNumber);
+    if (stepNumber === 4) {
+      renderCalculatedBlueprint(elements, state, contactService);
+    }
   };
 
-  // Progress & Header Indicators
-  const stepText = document.getElementById('wizard-step-text');
-  const progressBars = document.querySelectorAll('.wizard-progress-bar');
-  const stepIndicators = document.querySelectorAll('.wizard-step-indicator');
-
-  // Input Controls
-  const unitToggleKg = document.getElementById('wiz-unit-kg');
-  const unitToggleLbs = document.getElementById('wiz-unit-lbs');
-  const weightInput = document.getElementById('wiz-weight');
-  const weightVal = document.getElementById('wiz-weight-val');
-  const ageInput = document.getElementById('wiz-age');
-  const ageVal = document.getElementById('wiz-age-val');
-  const heightInput = document.getElementById('wiz-height');
-  const heightVal = document.getElementById('wiz-height-val');
-
-  // Selectors & Groups
-  const physiqueCards = document.querySelectorAll('input[name="wiz-physique"]');
-  const goalCards = document.querySelectorAll('input[name="wiz-goal"]');
-  const timelineSelect = document.getElementById('wiz-timeline');
-  const formatSelect = document.getElementById('wiz-format');
-
-  // Navigation Buttons & Triggers
-  const btnNext1 = document.getElementById('btn-next-1');
-  const btnNext2 = document.getElementById('btn-next-2');
-  const btnNext3 = document.getElementById('btn-next-3');
-  const btnBack2 = document.getElementById('btn-back-2');
-  const btnBack3 = document.getElementById('btn-back-3');
-  const btnReset4 = document.getElementById('btn-reset-4');
-  const downloadPngBtn = document.getElementById('wiz-download-png-btn');
-
-  // Output Elements (Step 4)
-  const outCalories = document.getElementById('wiz-out-calories');
-  const outBmr = document.getElementById('wiz-out-bmr');
-  const outTdee = document.getElementById('wiz-out-tdee');
-  const outProtein = document.getElementById('wiz-out-protein');
-  const outCarbs = document.getElementById('wiz-out-carbs');
-  const outFat = document.getElementById('wiz-out-fat');
-  const outTargetDate = document.getElementById('wiz-out-target-date');
-  const outStrategyText = document.getElementById('wiz-out-strategy-text');
-  const outMatchedPackage = document.getElementById('wiz-out-matched-package');
-  const whatsappBtn = document.getElementById('wiz-whatsapp-btn');
-
-  // Unit Toggle Logic (KG vs LBS)
-  if (unitToggleKg && unitToggleLbs && weightInput) {
-    unitToggleKg.addEventListener('click', () => {
-      if (isKg) return;
-      isKg = true;
-      unitToggleKg.classList.add('bg-lime-400', 'text-black');
-      unitToggleKg.classList.remove('bg-dark-900', 'text-slate-400');
-      unitToggleLbs.classList.remove('bg-lime-400', 'text-black');
-      unitToggleLbs.classList.add('bg-dark-900', 'text-slate-400');
-
-      // Convert LBS -> KG
-      const currentLbs = parseFloat(weightInput.value) || 165;
-      const convertedKg = Math.round(currentLbs / 2.20462);
-      weightInput.min = "40";
-      weightInput.max = "160";
-      weightInput.value = Math.min(160, Math.max(40, convertedKg));
-      updateInputLabels();
-    });
-
-    unitToggleLbs.addEventListener('click', () => {
-      if (!isKg) return;
-      isKg = false;
-      unitToggleLbs.classList.add('bg-lime-400', 'text-black');
-      unitToggleLbs.classList.remove('bg-dark-900', 'text-slate-400');
-      unitToggleKg.classList.remove('bg-lime-400', 'text-black');
-      unitToggleKg.classList.add('bg-dark-900', 'text-slate-400');
-
-      // Convert KG -> LBS
-      const currentKg = parseFloat(weightInput.value) || 75;
-      const convertedLbs = Math.round(currentKg * 2.20462);
-      weightInput.min = "90";
-      weightInput.max = "350";
-      weightInput.value = Math.min(350, Math.max(90, convertedLbs));
-      updateInputLabels();
-    });
-  }
-
-  // Live Slider Values Update
-  function updateInputLabels() {
-    if (weightVal && weightInput) {
-      weightVal.textContent = `${weightInput.value} ${isKg ? 'kg' : 'lbs'}`;
-    }
-    if (ageVal && ageInput) {
-      ageVal.textContent = `${ageInput.value} yrs`;
-    }
-    if (heightVal && heightInput) {
-      heightVal.textContent = `${heightInput.value} cm`;
-    }
-  }
-
-  [weightInput, ageInput, heightInput].forEach(inp => {
-    inp?.addEventListener('input', updateInputLabels);
-  });
-  updateInputLabels();
-
-  // Wizard Step Switching Function
-  function goToStep(stepNumber) {
-    currentStep = stepNumber;
-
-    // Show/Hide Containers
-    Object.keys(stepContainers).forEach(step => {
-      const stepInt = parseInt(step);
-      if (stepInt === stepNumber) {
-        stepContainers[step]?.classList.remove('hidden');
-      } else {
-        stepContainers[step]?.classList.add('hidden');
-      }
-    });
-
-    // Update Step Text Header
-    if (stepText) {
-      stepText.textContent = `Step ${stepNumber} of 4`;
-    }
-
-    // Update Progress Bar
-    const progressPercentage = ((stepNumber - 1) / 3) * 100;
-    progressBars.forEach(bar => {
-      bar.style.width = `${progressPercentage}%`;
-    });
-
-    // Update Top Step Indicators
-    stepIndicators.forEach((ind, idx) => {
-      const stepIdx = idx + 1;
-      if (stepIdx <= stepNumber) {
-        ind.classList.add('bg-lime-400', 'text-black', 'border-lime-400', 'cursor-pointer');
-        ind.classList.remove('bg-dark-900', 'text-slate-400', 'border-slate-700');
-      } else {
-        ind.classList.remove('bg-lime-400', 'text-black', 'border-lime-400');
-        ind.classList.add('bg-dark-900', 'text-slate-400', 'border-slate-700', 'cursor-pointer');
-      }
-    });
-
-    // Calculate Blueprint on Step 4
-    if (stepNumber === 4) {
-      calculateTransformationBlueprint();
-    }
-  }
-
-  // Clickable Top Step Indicators
-  stepIndicators.forEach((ind, idx) => {
-    ind.addEventListener('click', () => {
-      const targetStep = idx + 1;
-      goToStep(targetStep);
-    });
+  elements.stepIndicators.forEach((indicator, index) => {
+    indicator.addEventListener('click', () => navigateToStep(index + 1));
   });
 
-  // Navigation Button Handlers
-  btnNext1?.addEventListener('click', () => goToStep(2));
-  btnNext2?.addEventListener('click', () => goToStep(3));
-  btnNext3?.addEventListener('click', () => goToStep(4));
-  btnBack2?.addEventListener('click', () => goToStep(1));
-  btnBack3?.addEventListener('click', () => goToStep(2));
-  btnReset4?.addEventListener('click', () => goToStep(1));
+  elements.btnNext1?.addEventListener('click', () => navigateToStep(2));
+  elements.btnNext2?.addEventListener('click', () => navigateToStep(3));
+  elements.btnNext3?.addEventListener('click', () => navigateToStep(4));
+  elements.btnBack2?.addEventListener('click', () => navigateToStep(1));
+  elements.btnBack3?.addEventListener('click', () => navigateToStep(2));
+  elements.btnReset4?.addEventListener('click', () => navigateToStep(1));
 
-  // Download PNG Blueprint Trigger
-  downloadPngBtn?.addEventListener('click', () => {
-    if (latestBlueprintData) {
-      generateBlueprintPNG(latestBlueprintData);
+  elements.downloadPngBtn?.addEventListener('click', () => {
+    if (!state.latestBlueprintData) {
+      renderCalculatedBlueprint(elements, state, contactService);
+    }
+    if (state.latestBlueprintData) {
+      generateBlueprintPNG(state.latestBlueprintData);
+    }
+  });
+}
+
+function updateWizardStepVisibility(elements, stepNumber) {
+  Object.entries(elements.stepContainers).forEach(([stepKey, container]) => {
+    container?.classList.toggle('hidden', parseInt(stepKey, 10) !== stepNumber);
+  });
+
+  if (elements.stepText) {
+    elements.stepText.textContent = `Step ${stepNumber} of 4`;
+  }
+
+  const progressPercentage = ((stepNumber - 1) / 3) * 100;
+  elements.progressBars.forEach((bar) => {
+    bar.style.width = `${progressPercentage}%`;
+  });
+
+  elements.stepIndicators.forEach((indicator, index) => {
+    const isCompletedOrCurrent = index + 1 <= stepNumber;
+    indicator.classList.toggle('bg-lime-400', isCompletedOrCurrent);
+    indicator.classList.toggle('text-black', isCompletedOrCurrent);
+    indicator.classList.toggle('border-lime-400', isCompletedOrCurrent);
+    indicator.classList.toggle('bg-dark-900', !isCompletedOrCurrent);
+    indicator.classList.toggle('text-slate-400', !isCompletedOrCurrent);
+    indicator.classList.toggle('border-slate-700', !isCompletedOrCurrent);
+    indicator.classList.add('cursor-pointer');
+  });
+}
+
+function renderCalculatedBlueprint(elements, state, contactService) {
+  const profileInput = {
+    gender: document.querySelector('input[name="wiz-gender"]:checked')?.value || 'male',
+    rawWeight: parseFloat(elements.weightInput?.value) || 75,
+    isKg: state.isKg,
+    age: parseFloat(elements.ageInput?.value) || 28,
+    heightCm: parseFloat(elements.heightInput?.value) || 175,
+    selectedPhysique: document.querySelector('input[name="wiz-physique"]:checked')?.value || 'weight_loss_major',
+    selectedGoal: document.querySelector('input[name="wiz-goal"]:checked')?.value || 'get_lean',
+    weeks: parseInt(elements.timelineSelect?.value, 10) || 12,
+    format: elements.formatSelect?.value || 'home_visit',
+  };
+
+  const blueprintData = calculateBlueprintMetrics(profileInput);
+  state.latestBlueprintData = blueprintData;
+
+  animateNumber(elements.outCalories, blueprintData.targetCalories);
+  if (elements.outBmr) elements.outBmr.textContent = `${blueprintData.bmr} kcal/day`;
+  if (elements.outTdee) elements.outTdee.textContent = `${blueprintData.tdee} kcal/day`;
+  if (elements.outProtein) elements.outProtein.textContent = `${blueprintData.proteinGrams}g`;
+  if (elements.outCarbs) elements.outCarbs.textContent = `${blueprintData.carbGrams}g`;
+  if (elements.outFat) elements.outFat.textContent = `${blueprintData.fatGrams}g`;
+  if (elements.outTargetDate) elements.outTargetDate.textContent = blueprintData.formattedDate;
+  if (elements.outStrategyText) elements.outStrategyText.textContent = blueprintData.strategyText;
+  if (elements.outMatchedPackage) elements.outMatchedPackage.textContent = blueprintData.matchedPackageName;
+
+  if (elements.whatsappBtn) {
+    const message = buildBlueprintWhatsAppMessage(blueprintData);
+    elements.whatsappBtn.href = contactService.buildWhatsAppUrl(message);
+  }
+}
+
+function animateNumber(element, finalValue) {
+  if (!element) return;
+  const startValue = parseInt(element.textContent.replace(/,/g, ''), 10) || 0;
+  const durationMs = 400;
+  const startTime = performance.now();
+
+  function step(currentTime) {
+    const elapsed = currentTime - startTime;
+    const progress = Math.min(elapsed / durationMs, 1);
+    const current = Math.floor(startValue + (finalValue - startValue) * progress);
+    element.textContent = current.toLocaleString();
+
+    if (progress < 1) {
+      requestAnimationFrame(step);
     } else {
-      calculateTransformationBlueprint();
-      if (latestBlueprintData) generateBlueprintPNG(latestBlueprintData);
+      element.textContent = finalValue.toLocaleString();
     }
+  }
+  requestAnimationFrame(step);
+}
+
+function generateBlueprintPNG(blueprintData) {
+  const { KIMOGAINS_CONFIG } = getCalculatorCoreServices();
+  const canvas = document.createElement('canvas');
+  canvas.width = 900;
+  canvas.height = 1150;
+  const context = canvas.getContext('2d');
+  if (!context) return;
+
+  const centerX = canvas.width / 2;
+  const cardWidth = 800;
+  const cardX = (canvas.width - cardWidth) / 2;
+
+  drawCanvasFrame(context, canvas.width, canvas.height);
+  drawCanvasHeader(context, centerX, canvas.width, KIMOGAINS_CONFIG);
+  drawCalorieBanner(context, centerX, cardX, cardWidth, blueprintData.targetCalories);
+  drawMacroGrid(context, cardX, blueprintData);
+  drawSummaryDetails(context, cardX, cardWidth, blueprintData);
+  drawContactBanner(context, centerX, cardX, cardWidth, KIMOGAINS_CONFIG);
+
+  const safeGoalSlug = blueprintData.goalTitle.replace(/[^a-zA-Z0-9]/g, '_');
+  const downloadLink = document.createElement('a');
+  downloadLink.download = `${KIMOGAINS_CONFIG.BRAND_SLUG}_Blueprint_${safeGoalSlug}.png`;
+  downloadLink.href = canvas.toDataURL('image/png');
+  downloadLink.click();
+}
+
+function drawCanvasFrame(context, canvasWidth, canvasHeight) {
+  context.fillStyle = '#0B0F17';
+  context.fillRect(0, 0, canvasWidth, canvasHeight);
+  context.lineWidth = 6;
+  context.strokeStyle = '#CCFF00';
+  context.strokeRect(24, 24, canvasWidth - 48, canvasHeight - 48);
+}
+
+function drawCanvasHeader(context, centerX, canvasWidth, config) {
+  context.textAlign = 'center';
+  context.fillStyle = '#CCFF00';
+  context.font = 'bold 36px sans-serif';
+  context.fillText(config.BRAND_NAME, centerX, 85);
+
+  context.fillStyle = '#94A3B8';
+  context.font = 'bold 14px sans-serif';
+  context.fillText('DIANI BEACH & UKUNDA AREA - PERSONAL TRAINING BLUEPRINT', centerX, 115);
+
+  context.strokeStyle = '#1F2937';
+  context.lineWidth = 2;
+  context.beginPath();
+  context.moveTo(50, 145);
+  context.lineTo(canvasWidth - 50, 145);
+  context.stroke();
+
+  context.fillStyle = '#FFFFFF';
+  context.font = 'bold 24px sans-serif';
+  context.fillText('YOUR PERSONALIZED TRANSFORMATION BLUEPRINT', centerX, 195);
+}
+
+function drawCalorieBanner(context, centerX, cardX, cardWidth, targetCalories) {
+  context.fillStyle = '#131924';
+  context.strokeStyle = '#1F2937';
+  context.lineWidth = 2;
+  drawRoundedRect(context, { x: cardX, y: 230, width: cardWidth, height: 150, radius: 16, fill: true, stroke: true });
+
+  context.fillStyle = '#94A3B8';
+  context.font = 'bold 13px sans-serif';
+  context.fillText('RECOMMENDED DAILY CALORIC INTAKE', centerX, 270);
+
+  context.fillStyle = '#CCFF00';
+  context.font = 'bold 58px sans-serif';
+  context.fillText(`${targetCalories.toLocaleString()} KCAL / DAY`, centerX, 340);
+}
+
+function drawMacroGrid(context, cardX, blueprintData) {
+  const macroItems = [
+    { label: 'PROTEIN', value: `${blueprintData.proteinGrams}g`, color: '#CCFF00' },
+    { label: 'CARBS', value: `${blueprintData.carbGrams}g`, color: '#FFFFFF' },
+    { label: 'FATS', value: `${blueprintData.fatGrams}g`, color: '#FFFFFF' },
+  ];
+
+  const boxWidth = 252;
+  const boxHeight = 95;
+  const boxY = 410;
+  const gap = 22;
+
+  macroItems.forEach((macro, index) => {
+    const boxX = cardX + index * (boxWidth + gap);
+    context.fillStyle = '#131924';
+    drawRoundedRect(context, { x: boxX, y: boxY, width: boxWidth, height: boxHeight, radius: 14, fill: true, stroke: true });
+
+    context.fillStyle = '#94A3B8';
+    context.font = 'bold 13px sans-serif';
+    context.fillText(macro.label, boxX + boxWidth / 2, boxY + 35);
+
+    context.fillStyle = macro.color;
+    context.font = 'bold 36px sans-serif';
+    context.fillText(macro.value, boxX + boxWidth / 2, boxY + 75);
   });
+}
 
-  // Comprehensive Blueprint Calculation Engine
-  function calculateTransformationBlueprint() {
-    const gender = document.querySelector('input[name="wiz-gender"]:checked')?.value || 'male';
-    const rawWeight = parseFloat(weightInput?.value) || 75;
-    const weightKg = isKg ? rawWeight : rawWeight / 2.20462;
-    const age = parseFloat(ageInput?.value) || 28;
-    const heightCm = parseFloat(heightInput?.value) || 175;
+function drawSummaryDetails(context, cardX, cardWidth, blueprintData) {
+  context.fillStyle = '#131924';
+  drawRoundedRect(context, { x: cardX, y: 535, width: cardWidth, height: 310, radius: 16, fill: true, stroke: true });
 
-    const selectedPhysique = document.querySelector('input[name="wiz-physique"]:checked')?.value || 'weight_loss_major';
-    const selectedGoal = document.querySelector('input[name="wiz-goal"]:checked')?.value || 'get_lean';
-    const weeks = parseInt(timelineSelect?.value) || 12;
-    const format = formatSelect?.value || 'home_visit';
+  context.textAlign = 'left';
+  context.fillStyle = '#CCFF00';
+  context.font = 'bold 18px sans-serif';
+  context.fillText('TRANSFORMATION DETAILS:', cardX + 30, 580);
 
-    // 1. Mifflin-St Jeor BMR Formula
-    let bmr = (10 * weightKg) + (6.25 * heightCm) - (5 * age);
-    bmr += (gender === 'male') ? 5 : -161;
+  const detailLines = [
+    `• Starting Stats: ${blueprintData.weight} (${blueprintData.gender}, ${blueprintData.age} yrs)`,
+    `• Primary Goal: ${blueprintData.goalTitle}`,
+    `• Target Completion Date: ${blueprintData.formattedDate} (${blueprintData.weeks} Weeks)`,
+    `• Preferred Location/Venue: ${blueprintData.venueLabel}`,
+    `• Recommended Plan: ${blueprintData.matchedPackageName}`,
+  ];
 
-    // 2. TDEE (Activity Multiplier)
-    const tdee = bmr * CALCULATOR_CONFIG.TDEE_MULTIPLIER;
+  context.fillStyle = '#FFFFFF';
+  context.font = '15px sans-serif';
+  detailLines.forEach((lineText, index) => {
+    context.fillText(lineText, cardX + 30, 625 + index * 40);
+  });
+}
 
-    // 3. Goal Specific Caloric Adjustments
-    let targetCalories = tdee;
-    let strategyText = '';
+function drawContactBanner(context, centerX, cardX, cardWidth, config) {
+  context.fillStyle = '#131924';
+  drawRoundedRect(context, { x: cardX, y: 875, width: cardWidth, height: 200, radius: 16, fill: true, stroke: true });
 
-    if (selectedGoal === 'get_bigger') {
-      targetCalories = tdee + CALCULATOR_CONFIG.SURPLUS_HYPERTROPHY;
-      strategyText = `Progressive Hypertrophy Surplus (+${CALCULATOR_CONFIG.SURPLUS_HYPERTROPHY} kcal/day). High protein allocation to maximize muscle synthesis during your ${weeks}-week mass phase.`;
-    } else if (selectedGoal === 'get_lean') {
-      targetCalories = tdee - CALCULATOR_CONFIG.DEFICIT_GET_LEAN;
-      strategyText = `Controlled Caloric Deficit (-${CALCULATOR_CONFIG.DEFICIT_GET_LEAN} kcal/day). Preserves lean muscle mass while systematically shedding body fat over ${weeks} weeks.`;
-    } else if (selectedGoal === 'weight_loss') {
-      targetCalories = tdee - CALCULATOR_CONFIG.DEFICIT_WEIGHT_LOSS;
-      strategyText = `Structured Metabolic Deficit (-${CALCULATOR_CONFIG.DEFICIT_WEIGHT_LOSS} kcal/day). Designed for substantial scale weight reduction over your ${weeks}-week roadmap.`;
-    } else if (selectedGoal === 'recomp') {
-      targetCalories = tdee;
-      strategyText = `Metabolic Recomposition (Maintenance Calories). Swaps fat mass for lean muscle definition over ${weeks} weeks.`;
-    }
+  context.strokeStyle = '#CCFF00';
+  context.lineWidth = 2;
+  context.strokeRect(cardX, 875, cardWidth, 200);
 
-    // Safety Floor
-    const minCalories = gender === 'male' ? CALCULATOR_CONFIG.MIN_CALORIES_MALE : CALCULATOR_CONFIG.MIN_CALORIES_FEMALE;
-    if (targetCalories < minCalories) targetCalories = minCalories;
-    targetCalories = Math.round(targetCalories);
+  context.textAlign = 'center';
+  context.fillStyle = '#CCFF00';
+  context.font = 'bold 22px sans-serif';
+  context.fillText('READY TO START YOUR TRANSFORMATION?', centerX, 920);
 
-    // 4. Macronutrient Allocation
-    const proteinGrams = Math.round(weightKg * CALCULATOR_CONFIG.PROTEIN_GRAMS_PER_KG);
-    const proteinCalories = proteinGrams * 4;
-    const fatCalories = targetCalories * CALCULATOR_CONFIG.FAT_CALORIE_RATIO;
-    const fatGrams = Math.round(fatCalories / 9);
-    const carbCalories = Math.max(0, targetCalories - (proteinCalories + fatCalories));
-    const carbGrams = Math.round(carbCalories / 4);
+  context.fillStyle = '#FFFFFF';
+  context.font = 'bold 26px sans-serif';
+  context.fillText(`Call / WhatsApp Coach Frank: ${config.DISPLAY_PHONE}`, centerX, 970);
 
-    // 5. Target Completion Date
-    const targetDate = new Date();
-    targetDate.setDate(targetDate.getDate() + (weeks * 7));
-    const formattedDate = targetDate.toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric'
-    });
+  context.fillStyle = '#94A3B8';
+  context.font = '15px sans-serif';
+  context.fillText(`Email: ${config.CONTACT_EMAIL} - ${config.SERVICE_AREA}`, centerX, 1010);
+}
 
-    // 6. Recommended Venue & Package Mapping
-    let venueLabel = 'Home / Villa Visit (Diani & Ukunda)';
-    let matchedPackageName = '1-on-1 Personal Training (Home Visit)';
+function drawRoundedRect(context, { x, y, width, height, radius, fill, stroke }) {
+  context.beginPath();
+  context.moveTo(x + radius, y);
+  context.lineTo(x + width - radius, y);
+  context.quadraticCurveTo(x + width, y, x + width, y + radius);
+  context.lineTo(x + width, y + height - radius);
+  context.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+  context.lineTo(x + radius, y + height);
+  context.quadraticCurveTo(x, y + height, x, y + height - radius);
+  context.lineTo(x, y + radius);
+  context.quadraticCurveTo(x, y, x + radius, y);
+  context.closePath();
+  if (fill) context.fill();
+  if (stroke) context.stroke();
+}
 
-    if (format === 'home_visit') {
-      venueLabel = 'Home / Villa Visit (Diani & Ukunda)';
-      matchedPackageName = '1-on-1 Personal Training (Home Visit)';
-    } else if (format === 'partner_gym') {
-      venueLabel = 'Frank\'s Recommended Partner Gym (Diani/Ukunda)';
-      matchedPackageName = '1-on-1 Personal Training (Partner Gym)';
-    } else if (format === 'client_gym') {
-      venueLabel = 'Client\'s Preferred Gym / Resort Facility';
-      matchedPackageName = '1-on-1 Personal Training (Client Gym)';
-    } else if (format === 'online') {
-      venueLabel = '100% Online Coaching (Global Remote)';
-      matchedPackageName = 'Monthly Programme / Online Coaching';
-    }
+if (typeof document !== 'undefined') {
+  document.addEventListener('DOMContentLoaded', initializeBlueprintWizard);
+}
 
-    // Save Data State
-    latestBlueprintData = {
-      gender,
-      weight: `${rawWeight} ${isKg ? 'kg' : 'lbs'}`,
-      age,
-      goalTitle: getGoalTitle(selectedGoal),
-      physiqueTitle: getPhysiqueTitle(selectedPhysique),
-      venueLabel,
-      targetCalories,
-      bmr: Math.round(bmr),
-      tdee: Math.round(tdee),
-      proteinGrams,
-      carbGrams,
-      fatGrams,
-      weeks,
-      formattedDate,
-      matchedPackageName,
-      strategyText
-    };
-
-    // 7. Render UI Results
-    animateNumber(outCalories, targetCalories);
-    if (outBmr) outBmr.textContent = `${Math.round(bmr)} kcal/day`;
-    if (outTdee) outTdee.textContent = `${Math.round(tdee)} kcal/day`;
-    if (outProtein) outProtein.textContent = `${proteinGrams}g`;
-    if (outCarbs) outCarbs.textContent = `${carbGrams}g`;
-    if (outFat) outFat.textContent = `${fatGrams}g`;
-    if (outTargetDate) outTargetDate.textContent = formattedDate;
-    if (outStrategyText) outStrategyText.textContent = strategyText;
-    if (outMatchedPackage) outMatchedPackage.textContent = matchedPackageName;
-
-    // 8. WhatsApp Lead Message Builder
-    buildWhatsAppLeadMessage(latestBlueprintData);
-  }
-
-  // Readable Label Helpers
-  function getGoalTitle(goalKey) {
-    const goals = {
-      'get_bigger': 'Get Bigger & Pack On Muscle',
-      'get_lean': 'Get Lean & Shred Body Fat',
-      'weight_loss': 'Significant Weight Loss & Reset',
-      'recomp': 'Body Recomposition (Build Muscle + Burn Fat)',
-    };
-    return goals[goalKey] || 'Body Transformation';
-  }
-
-  function getPhysiqueTitle(physiqueKey) {
-    const physiques = {
-      'weight_loss_major': 'Major Fat Loss Target',
-      'recomp': 'Recomposition / Soft Build',
-      'muscle_base': 'Lean / Athletic Base',
-      'metabolic_reset': 'Metabolic Reset & Weight Loss',
-    };
-    return physiques[physiqueKey] || 'Starting Point';
-  }
-
-  // Smooth Counter Animation Function
-  function animateNumber(element, finalValue) {
-    if (!element) return;
-    const startValue = parseInt(element.textContent.replace(/,/g, '')) || 0;
-    const duration = 400;
-    const startTime = performance.now();
-
-    function step(currentTime) {
-      const elapsed = currentTime - startTime;
-      const progress = Math.min(elapsed / duration, 1);
-      const current = Math.floor(startValue + (finalValue - startValue) * progress);
-      element.textContent = current.toLocaleString();
-
-      if (progress < 1) {
-        requestAnimationFrame(step);
-      } else {
-        element.textContent = finalValue.toLocaleString();
-      }
-    }
-    requestAnimationFrame(step);
-  }
-
-  // WhatsApp Lead Message Builder
-  function buildWhatsAppLeadMessage(data) {
-    if (!whatsappBtn) return;
-    const phone = '254795619675';
-    const message = `Hi Coach Frank! I completed the Transformation Blueprint Wizard on your website:
-
-📊 *MY TRANSFORMATION BLUEPRINT:*
-• Starting Weight: ${data.weight} (${data.gender}, ${data.age} yrs)
-• Starting Status: ${data.physiqueTitle}
-• Primary Goal: *${data.goalTitle}*
-• Preferred Location/Venue: *${data.venueLabel}*
-• Target Completion Date: *${data.formattedDate}* (${data.weeks} Weeks)
-
-⚡ *MY DAILY TARGETS:*
-• Calories: *${data.targetCalories} kcal/day*
-• Macros: ${data.proteinGrams}g Protein | ${data.carbGrams}g Carbs | ${data.fatGrams}g Fat
-• Recommended Plan: *${data.matchedPackageName}*
-
-I'd like to book a consultation call to lock in my location and start!`;
-
-    const encodedMsg = encodeURIComponent(message.trim());
-    whatsappBtn.href = `https://wa.me/${phone}?text=${encodedMsg}`;
-  }
-
-  // HTML5 Canvas PNG Blueprint Card Generator (Centered & Auto-Fitted)
-  function generateBlueprintPNG(data) {
-    const canvas = document.createElement('canvas');
-    canvas.width = 900;
-    canvas.height = 1150;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const centerX = canvas.width / 2;
-
-    // Background Gradient & Outer Box
-    ctx.fillStyle = '#0B0F17';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    // Outer Neon Border
-    ctx.lineWidth = 6;
-    ctx.strokeStyle = '#CCFF00';
-    ctx.strokeRect(24, 24, canvas.width - 48, canvas.height - 48);
-
-    // Header Area - Centered
-    ctx.textAlign = 'center';
-
-    // Top Brand Name
-    ctx.fillStyle = '#CCFF00';
-    ctx.font = 'bold 36px sans-serif';
-    ctx.fillText('KIMOGAINS FITNESS', centerX, 85);
-
-    // Subheader Area
-    ctx.fillStyle = '#94A3B8';
-    ctx.font = 'bold 14px sans-serif';
-    ctx.fillText('DIANI BEACH & UKUNDA AREA · PERSONAL TRAINING BLUEPRINT', centerX, 115);
-
-    // Divider Line
-    ctx.strokeStyle = '#1F2937';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(50, 145);
-    ctx.lineTo(canvas.width - 50, 145);
-    ctx.stroke();
-
-    // Blueprint Title - Centered & Auto-fitted
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = 'bold 24px sans-serif';
-    ctx.fillText('YOUR PERSONALIZED TRANSFORMATION BLUEPRINT', centerX, 195);
-
-    // Main Calorie Banner Card (Width 800px, height 150px)
-    const cardWidth = 800;
-    const cardX = (canvas.width - cardWidth) / 2; // 50px margin
-    
-    ctx.fillStyle = '#131924';
-    ctx.strokeStyle = '#1F2937';
-    ctx.lineWidth = 2;
-    roundRect(ctx, cardX, 230, cardWidth, 150, 16, true, true);
-
-    ctx.fillStyle = '#94A3B8';
-    ctx.font = 'bold 13px sans-serif';
-    ctx.fillText('RECOMMENDED DAILY CALORIC INTAKE', centerX, 270);
-
-    ctx.fillStyle = '#CCFF00';
-    ctx.font = 'bold 58px sans-serif';
-    ctx.fillText(`${data.targetCalories.toLocaleString()} KCAL / DAY`, centerX, 340);
-
-    // Macro Split Box (3 Columns)
-    const boxW = 252;
-    const boxH = 95;
-    const boxY = 410;
-    const gap = 22;
-
-    // Left Box (Protein)
-    const pX = cardX;
-    ctx.fillStyle = '#131924';
-    roundRect(ctx, pX, boxY, boxW, boxH, 14, true, true);
-    ctx.fillStyle = '#94A3B8';
-    ctx.font = 'bold 13px sans-serif';
-    ctx.fillText('PROTEIN', pX + (boxW / 2), boxY + 35);
-    ctx.fillStyle = '#CCFF00';
-    ctx.font = 'bold 36px sans-serif';
-    ctx.fillText(`${data.proteinGrams}g`, pX + (boxW / 2), boxY + 75);
-
-    // Middle Box (Carbs)
-    const cX = pX + boxW + gap;
-    ctx.fillStyle = '#131924';
-    roundRect(ctx, cX, boxY, boxW, boxH, 14, true, true);
-    ctx.fillStyle = '#94A3B8';
-    ctx.font = 'bold 13px sans-serif';
-    ctx.fillText('CARBS', cX + (boxW / 2), boxY + 35);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = 'bold 36px sans-serif';
-    ctx.fillText(`${data.carbGrams}g`, cX + (boxW / 2), boxY + 75);
-
-    // Right Box (Fats)
-    const fX = cX + boxW + gap;
-    ctx.fillStyle = '#131924';
-    roundRect(ctx, fX, boxY, boxW, boxH, 14, true, true);
-    ctx.fillStyle = '#94A3B8';
-    ctx.font = 'bold 13px sans-serif';
-    ctx.fillText('FATS', fX + (boxW / 2), boxY + 35);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = 'bold 36px sans-serif';
-    ctx.fillText(`${data.fatGrams}g`, fX + (boxW / 2), boxY + 75);
-
-    // Summary Details Section
-    ctx.fillStyle = '#131924';
-    roundRect(ctx, cardX, 535, cardWidth, 310, 16, true, true);
-
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#CCFF00';
-    ctx.font = 'bold 18px sans-serif';
-    ctx.fillText('TRANSFORMATION DETAILS:', cardX + 30, 580);
-
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = '15px sans-serif';
-    ctx.fillText(`• Starting Stats: ${data.weight} (${data.gender}, ${data.age} yrs)`, cardX + 30, 625);
-    ctx.fillText(`• Primary Goal: ${data.goalTitle}`, cardX + 30, 665);
-    ctx.fillText(`• Target Completion Date: ${data.formattedDate} (${data.weeks} Weeks)`, cardX + 30, 705);
-    ctx.fillText(`• Preferred Location/Venue: ${data.venueLabel}`, cardX + 30, 745);
-    ctx.fillText(`• Recommended Plan: ${data.matchedPackageName}`, cardX + 30, 785);
-
-    // Bottom Contact Callout Banner
-    ctx.fillStyle = '#131924';
-    roundRect(ctx, cardX, 875, cardWidth, 200, 16, true, true);
-
-    ctx.strokeStyle = '#CCFF00';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(cardX, 875, cardWidth, 200);
-
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#CCFF00';
-    ctx.font = 'bold 22px sans-serif';
-    ctx.fillText('READY TO START YOUR TRANSFORMATION?', centerX, 920);
-
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = 'bold 26px sans-serif';
-    ctx.fillText('Call / WhatsApp Coach Frank: +254 795 619 675', centerX, 970);
-
-    ctx.fillStyle = '#94A3B8';
-    ctx.font = '15px sans-serif';
-    ctx.fillText('Email: erickfrankboucher@gmail.com · Diani Beach & Ukunda, Kenya', centerX, 1010);
-
-    // Trigger Image Download
-    const link = document.createElement('a');
-    link.download = `Frank_Fitness_Blueprint_${data.goalTitle.replace(/[^a-zA-Z0-9]/g, '_')}.png`;
-    link.href = canvas.toDataURL('image/png');
-    link.click();
-  }
-
-  // Rounded Rectangle Drawing Helper for Canvas
-  function roundRect(ctx, x, y, w, h, radius, fill, stroke) {
-    ctx.beginPath();
-    ctx.moveTo(x + radius, y);
-    ctx.lineTo(x + w - radius, y);
-    ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
-    ctx.lineTo(x + w, y + h - radius);
-    ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
-    ctx.lineTo(x + radius, y + h);
-    ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
-    ctx.lineTo(x, y + radius);
-    ctx.quadraticCurveTo(x, y, x + radius, y);
-    ctx.closePath();
-    if (fill) ctx.fill();
-    if (stroke) ctx.stroke();
-  }
-});
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    convertPoundsToKilograms,
+    convertKilogramsToPounds,
+    getGoalTitle,
+    getPhysiqueTitle,
+    resolveVenueRecommendation,
+    calculateBlueprintMetrics,
+    buildBlueprintWhatsAppMessage,
+  };
+}

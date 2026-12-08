@@ -1,274 +1,476 @@
 ﻿/**
- * Main Interactive Script & Features
+ * Main Interactive Script & UI Orchestrator
  * Kimogains Fitness
  */
 
-document.addEventListener('DOMContentLoaded', () => {
-  // 1. Mobile Menu Toggle
-  const mobileMenuBtn = document.getElementById('mobile-menu-btn');
-  const mobileMenu = document.getElementById('mobile-menu');
-  const navLinks = document.querySelectorAll('.nav-link');
-
-  if (mobileMenuBtn && mobileMenu) {
-    mobileMenuBtn.addEventListener('click', () => {
-      mobileMenu.classList.toggle('hidden');
-      const isExpanded = !mobileMenu.classList.contains('hidden');
-      mobileMenuBtn.setAttribute('aria-expanded', isExpanded);
-    });
-
-    navLinks.forEach(link => {
-      link.addEventListener('click', () => {
-        mobileMenu.classList.add('hidden');
-      });
-    });
+function getCoreServices() {
+  if (typeof window !== 'undefined' && window.KimogainsCore) {
+    return window.KimogainsCore;
   }
+  if (typeof require === 'function') {
+    return require('./config.js');
+  }
+  throw new Error('KimogainsCore configuration is required before main.js');
+}
 
-  // 2. Navbar Background Scroll Effect
-  const navbar = document.getElementById('main-navbar');
-  window.addEventListener('scroll', () => {
-    if (window.scrollY > 40) {
-      navbar?.classList.add('nav-glass', 'py-3');
-      navbar?.classList.remove('py-5', 'bg-transparent');
+function initializeApplication() {
+  const {
+    KIMOGAINS_CONFIG,
+    COUNTRY_PHONE_RULES,
+    PhoneValidationService,
+    EmailValidationService,
+    ContactDispatchService,
+  } = getCoreServices();
+  const mobileMenuElement = initializeMobileMenu();
+  initializeSmartNavbar(mobileMenuElement, KIMOGAINS_CONFIG);
+  initializeTransformationFilters();
+  initializeFaqAccordion();
+  initializeFloatingWhatsApp(KIMOGAINS_CONFIG);
+  initializeSmoothScroll(KIMOGAINS_CONFIG);
+  const resetCountrySelector = initializeCountryPhoneSelector(COUNTRY_PHONE_RULES);
+  initializeBookingEngine(
+    KIMOGAINS_CONFIG,
+    ContactDispatchService,
+    PhoneValidationService,
+    EmailValidationService,
+    resetCountrySelector
+  );
+}
+
+function initializeMobileMenu() {
+  const mobileMenuButton = document.getElementById('mobile-menu-btn');
+  const mobileMenuElement = document.getElementById('mobile-menu');
+  if (!mobileMenuButton || !mobileMenuElement) return null;
+
+  mobileMenuButton.addEventListener('click', () => {
+    mobileMenuElement.classList.toggle('hidden');
+    const isExpanded = !mobileMenuElement.classList.contains('hidden');
+    mobileMenuButton.setAttribute('aria-expanded', String(isExpanded));
+  });
+
+  document.querySelectorAll('.nav-link').forEach((navigationLink) => {
+    navigationLink.addEventListener('click', () => {
+      mobileMenuElement.classList.add('hidden');
+    });
+  });
+
+  return mobileMenuElement;
+}
+
+function initializeSmartNavbar(mobileMenuElement, config) {
+  const navbarElement = document.getElementById('main-navbar');
+  if (!navbarElement) return;
+
+  let lastScrollY = window.scrollY;
+  let isScrollTicking = false;
+
+  const updateNavbarState = () => {
+    const currentScrollY = window.scrollY;
+
+    if (currentScrollY > config.NAVBAR_GLASS_THRESHOLD) {
+      navbarElement.classList.add('nav-glass', 'py-3');
+      navbarElement.classList.remove('py-5', 'bg-transparent');
     } else {
-      navbar?.classList.remove('nav-glass', 'py-3');
-      navbar?.classList.add('py-5', 'bg-transparent');
+      navbarElement.classList.remove('nav-glass', 'py-3', 'nav-hidden');
+      navbarElement.classList.add('py-5', 'bg-transparent');
     }
-  }, { passive: true });
 
-  // 3. Transformation Category Tabs Filter
-  const tabBtns = document.querySelectorAll('.transformation-tab');
+    const isMobileMenuOpen = mobileMenuElement && !mobileMenuElement.classList.contains('hidden');
+    if (isMobileMenuOpen) {
+      navbarElement.classList.remove('nav-hidden');
+      lastScrollY = Math.max(0, currentScrollY);
+      isScrollTicking = false;
+      return;
+    }
+
+    const scrollDelta = currentScrollY - lastScrollY;
+    if (Math.abs(scrollDelta) >= config.NAVBAR_SCROLL_DEADZONE) {
+      if (currentScrollY > config.NAVBAR_HIDE_THRESHOLD && scrollDelta > 0) {
+        navbarElement.classList.add('nav-hidden');
+      } else if (scrollDelta < 0) {
+        navbarElement.classList.remove('nav-hidden');
+      }
+      lastScrollY = Math.max(0, currentScrollY);
+    }
+
+    isScrollTicking = false;
+  };
+
+  window.addEventListener('scroll', () => {
+    if (isScrollTicking) return;
+    window.requestAnimationFrame(updateNavbarState);
+    isScrollTicking = true;
+  }, { passive: true });
+}
+
+function initializeTransformationFilters() {
+  const tabButtons = document.querySelectorAll('.transformation-tab');
   const transformationCards = document.querySelectorAll('.transformation-card');
 
-  tabBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      const category = btn.getAttribute('data-category');
-
-      // Active state button update
-      tabBtns.forEach(b => b.classList.remove('active', 'bg-lime-400', 'text-black'));
-      tabBtns.forEach(b => b.classList.add('bg-dark-800', 'text-slate-300'));
-      btn.classList.add('active', 'bg-lime-400', 'text-black');
-      btn.classList.remove('bg-dark-800', 'text-slate-300');
-
-      // Filter cards
-      transformationCards.forEach(card => {
-        const cardCat = card.getAttribute('data-category');
-        if (category === 'all' || cardCat === category) {
-          card.style.display = 'block';
-          card.classList.add('animate-fade-in');
-        } else {
-          card.style.display = 'none';
-        }
-      });
+  tabButtons.forEach((activeButton) => {
+    activeButton.addEventListener('click', () => {
+      const selectedCategory = activeButton.getAttribute('data-category');
+      updateActiveFilterButton(tabButtons, activeButton);
+      filterTransformationCards(transformationCards, selectedCategory);
     });
   });
+}
 
-  // 4. Interactive Drag Before/After Comparison Sliders
-  const imageSliders = document.querySelectorAll('.image-comparison-slider');
-
-  imageSliders.forEach(slider => {
-    const handle = slider.querySelector('.slider-handle');
-    const overlay = slider.querySelector('.slider-before-overlay');
-    let isDragging = false;
-
-    function setSliderPosition(xPos) {
-      const rect = slider.getBoundingClientRect();
-      let offsetX = xPos - rect.left;
-      if (offsetX < 0) offsetX = 0;
-      if (offsetX > rect.width) offsetX = rect.width;
-
-      const percentage = (offsetX / rect.width) * 100;
-      if (overlay) overlay.style.width = `${percentage}%`;
-      if (handle) handle.style.left = `${percentage}%`;
-    }
-
-    // Mouse Events
-    slider.addEventListener('mousedown', (e) => {
-      isDragging = true;
-      setSliderPosition(e.clientX);
-    });
-
-    window.addEventListener('mouseup', () => {
-      isDragging = false;
-    });
-
-    slider.addEventListener('mousemove', (e) => {
-      if (!isDragging) return;
-      setSliderPosition(e.clientX);
-    });
-
-    // Touch Events for Mobile
-    slider.addEventListener('touchstart', (e) => {
-      isDragging = true;
-      if (e.touches[0]) setSliderPosition(e.touches[0].clientX);
-    });
-
-    window.addEventListener('touchend', () => {
-      isDragging = false;
-    });
-
-    slider.addEventListener('touchmove', (e) => {
-      if (!isDragging || !e.touches[0]) return;
-      setSliderPosition(e.touches[0].clientX);
-    });
+function updateActiveFilterButton(tabButtons, activeButton) {
+  tabButtons.forEach((button) => {
+    button.classList.remove('active', 'bg-lime-400', 'text-black');
+    button.classList.add('bg-dark-800', 'text-slate-300');
   });
+  activeButton.classList.add('active', 'bg-lime-400', 'text-black');
+  activeButton.classList.remove('bg-dark-800', 'text-slate-300');
+}
 
-  // 5. FAQ Accordion Toggle
+function filterTransformationCards(transformationCards, selectedCategory) {
+  transformationCards.forEach((cardElement) => {
+    const cardCategory = cardElement.getAttribute('data-category');
+    const isVisible = selectedCategory === 'all' || cardCategory === selectedCategory;
+    cardElement.style.display = isVisible ? 'block' : 'none';
+    if (isVisible) cardElement.classList.add('animate-fade-in');
+  });
+}
+
+function initializeFaqAccordion() {
   const faqItems = document.querySelectorAll('.faq-item');
 
-  faqItems.forEach(item => {
-    const questionBtn = item.querySelector('.faq-question');
-    questionBtn?.addEventListener('click', () => {
-      const isActive = item.classList.contains('active');
+  faqItems.forEach((faqItem) => {
+    const questionButton = faqItem.querySelector('.faq-question');
+    questionButton?.addEventListener('click', () => {
+      const wasActive = faqItem.classList.contains('active');
+      closeAllFaqItems(faqItems);
 
-      // Close all other items
-      faqItems.forEach(otherItem => {
-        otherItem.classList.remove('active');
-        const otherBtn = otherItem.querySelector('.faq-question');
-        if (otherBtn) otherBtn.setAttribute('aria-expanded', 'false');
-      });
-
-      // Toggle current item
-      if (!isActive) {
-        item.classList.add('active');
-        questionBtn.setAttribute('aria-expanded', 'true');
+      if (!wasActive) {
+        faqItem.classList.add('active');
+        questionButton.setAttribute('aria-expanded', 'true');
       }
     });
   });
+}
 
-  // 6. Package Direct WhatsApp Pre-filled Links
-  const packageBtns = document.querySelectorAll('.package-cta-btn');
-  const trainerPhone = '254795619675';
-
-  packageBtns.forEach(btn => {
-    const packageName = btn.getAttribute('data-package') || 'Fitness Training';
-    const message = `Hi Frank! I'm interested in signing up for the *${packageName}* package. Please let me know your availability for an intro consultation!`;
-    btn.href = `https://wa.me/${trainerPhone}?text=${encodeURIComponent(message)}`;
+function closeAllFaqItems(faqItems) {
+  faqItems.forEach((item) => {
+    item.classList.remove('active');
+    const button = item.querySelector('.faq-question');
+    if (button) button.setAttribute('aria-expanded', 'false');
   });
+}
 
-  // 7. Floating WhatsApp Contact Button Scroll Visibility
-  const floatingWhatsapp = document.getElementById('floating-whatsapp');
+function initializeFloatingWhatsApp(config) {
+  const floatingButton = document.getElementById('floating-whatsapp');
+  if (!floatingButton) return;
+
   window.addEventListener('scroll', () => {
-    if (window.scrollY > 300) {
-      floatingWhatsapp?.classList.remove('opacity-0', 'pointer-events-none');
-      floatingWhatsapp?.classList.add('opacity-100', 'pointer-events-auto');
-    } else {
-      floatingWhatsapp?.classList.add('opacity-0', 'pointer-events-none');
-      floatingWhatsapp?.classList.remove('opacity-100', 'pointer-events-auto');
-    }
+    const isPastThreshold = window.scrollY > config.FLOATING_WHATSAPP_THRESHOLD;
+    floatingButton.classList.toggle('opacity-100', isPastThreshold);
+    floatingButton.classList.toggle('pointer-events-auto', isPastThreshold);
+    floatingButton.classList.toggle('opacity-0', !isPastThreshold);
+    floatingButton.classList.toggle('pointer-events-none', !isPastThreshold);
   }, { passive: true });
+}
 
-  // 8. Smooth Scroll for Internal Anchor Links
-  document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-    anchor.addEventListener('click', function (e) {
-      const targetId = this.getAttribute('href');
-      if (targetId === '#') return;
-      
-      const targetEl = document.querySelector(targetId);
-      if (targetEl) {
-        e.preventDefault();
-        const headerOffset = 80;
-        const elementPosition = targetEl.getBoundingClientRect().top;
-        const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+function initializeSmoothScroll(config) {
+  document.querySelectorAll('a[href^="#"]').forEach((anchorElement) => {
+    anchorElement.addEventListener('click', (event) => {
+      const targetId = anchorElement.getAttribute('href');
+      if (!targetId || targetId === '#') return;
 
-        window.scrollTo({
-          top: offsetPosition,
-          behavior: 'smooth'
-        });
-      }
+      const targetElement = document.querySelector(targetId);
+      if (!targetElement) return;
+
+      event.preventDefault();
+      scrollToElementWithOffset(targetElement, config.HEADER_SCROLL_OFFSET);
     });
   });
+}
 
-  // 9. On-Page Consultation Booking Section Engine (WhatsApp + Email + Instant Success Card)
+function scrollToElementWithOffset(targetElement, headerOffset) {
+  const elementTop = targetElement.getBoundingClientRect().top;
+  const targetPosition = elementTop + window.pageYOffset - headerOffset;
+  window.scrollTo({ top: targetPosition, behavior: 'smooth' });
+}
+
+function initializeCountryPhoneSelector(countryRules) {
+  const selectorButton = document.getElementById('country-selector-btn');
+  const dropdown = document.getElementById('country-dropdown');
+  const searchInput = document.getElementById('country-search');
+  const countryList = document.getElementById('country-list');
+  const hiddenCodeInput = document.getElementById('book-country-code');
+  const selectedFlag = document.getElementById('selected-country-flag');
+  const selectedDial = document.getElementById('selected-country-dial');
+  const phoneInput = document.getElementById('book-phone');
+
+  if (!selectorButton || !dropdown || !countryList || !hiddenCodeInput) {
+    return () => {};
+  }
+
+  const applyCountrySelection = (countryRule) => {
+    hiddenCodeInput.value = countryRule.code;
+    if (selectedFlag) selectedFlag.innerHTML = countryRule.flagSvg;
+    if (selectedDial) selectedDial.textContent = countryRule.dialCode;
+    if (phoneInput) phoneInput.placeholder = countryRule.example;
+  };
+
+  const renderCountryOptions = (filterQuery = '') => {
+    const query = filterQuery.trim().toLowerCase();
+    const filtered = countryRules.filter(
+      (country) =>
+        country.name.toLowerCase().includes(query) ||
+        country.dialCode.includes(query) ||
+        country.code.toLowerCase().includes(query)
+    );
+
+    countryList.innerHTML = filtered
+      .map(
+        (country) => `
+        <button type="button" role="option" data-country-code="${country.code}" class="country-option w-full px-3 py-2 rounded-lg flex items-center justify-between text-left text-xs text-white">
+          <span class="flex items-center gap-2.5">
+            ${country.flagSvg}
+            <span class="font-medium">${country.name}</span>
+          </span>
+          <span class="text-slate-400 font-semibold">${country.dialCode}</span>
+        </button>`
+      )
+      .join('');
+
+    countryList.querySelectorAll('.country-option').forEach((optionBtn) => {
+      optionBtn.addEventListener('click', () => {
+        const chosen = countryRules.find((c) => c.code === optionBtn.getAttribute('data-country-code'));
+        if (chosen) applyCountrySelection(chosen);
+        dropdown.classList.add('hidden');
+        selectorButton.setAttribute('aria-expanded', 'false');
+        phoneInput?.focus();
+      });
+    });
+  };
+
+  applyCountrySelection(countryRules[0]);
+  renderCountryOptions();
+
+  selectorButton.addEventListener('click', () => {
+    const isHidden = dropdown.classList.toggle('hidden');
+    selectorButton.setAttribute('aria-expanded', String(!isHidden));
+    if (!isHidden) {
+      if (searchInput) {
+        searchInput.value = '';
+        renderCountryOptions();
+        searchInput.focus();
+      }
+    }
+  });
+
+  searchInput?.addEventListener('input', () => renderCountryOptions(searchInput.value));
+
+  document.addEventListener('click', (event) => {
+    if (!dropdown.contains(event.target) && !selectorButton.contains(event.target)) {
+      dropdown.classList.add('hidden');
+      selectorButton.setAttribute('aria-expanded', 'false');
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !dropdown.classList.contains('hidden')) {
+      dropdown.classList.add('hidden');
+      selectorButton.setAttribute('aria-expanded', 'false');
+      selectorButton.focus();
+    }
+  });
+
+  return () => applyCountrySelection(countryRules[0]);
+}
+
+function initializeBookingEngine(
+  config,
+  contactService,
+  phoneValidator,
+  emailValidator,
+  resetCountrySelector
+) {
   const bookingForm = document.getElementById('booking-form');
   const bookingSuccessCard = document.getElementById('booking-success-card');
-  const bookPackageSelect = document.getElementById('book-package');
-  const resetBookingBtn = document.getElementById('reset-booking-btn');
+  const resetButton = document.getElementById('reset-booking-btn');
+  const nameInput = document.getElementById('book-name');
+  const phoneInput = document.getElementById('book-phone');
+  const emailInput = document.getElementById('book-email');
 
-  // Intercept Package CTA clicks to smooth scroll to #booking-section and pre-select package
-  document.querySelectorAll('a[href="#booking-section"]').forEach(link => {
-    link.addEventListener('click', (e) => {
-      e.preventDefault();
-      const targetPackage = link.getAttribute('data-package');
-      if (targetPackage && bookPackageSelect) {
-        const matchingOption = Array.from(bookPackageSelect.options).find(opt => opt.value.toLowerCase().includes(targetPackage.toLowerCase()));
-        if (matchingOption) bookPackageSelect.value = matchingOption.value;
-      }
-
-      // Reset card state if returning to form
+  document.querySelectorAll('a[href="#booking-section"]').forEach((packageLink) => {
+    packageLink.addEventListener('click', (event) => {
+      event.preventDefault();
+      preselectBookingPackage(packageLink.getAttribute('data-package'));
       bookingSuccessCard?.classList.add('hidden');
       bookingForm?.classList.remove('hidden');
 
       const bookingSection = document.getElementById('booking-section');
       if (bookingSection) {
-        const headerOffset = 80;
-        const elementPosition = bookingSection.getBoundingClientRect().top;
-        const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
-
-        window.scrollTo({
-          top: offsetPosition,
-          behavior: 'smooth'
-        });
+        scrollToElementWithOffset(bookingSection, config.HEADER_SCROLL_OFFSET);
       }
     });
   });
 
-  // Handle Form Submission: Morph into Success Card & Fire Background Dispatches
-  bookingForm?.addEventListener('submit', (e) => {
-    e.preventDefault();
+  nameInput?.addEventListener('blur', () => validateBookingNameField());
+  phoneInput?.addEventListener('blur', () => validateBookingPhoneField(phoneValidator));
+  emailInput?.addEventListener('blur', () => validateBookingEmailField(emailValidator));
 
-    const name = document.getElementById('book-name')?.value || 'Client';
-    const phone = document.getElementById('book-phone')?.value || 'N/A';
-    const email = document.getElementById('book-email')?.value || 'N/A';
-    const selectedPkg = bookPackageSelect?.value || 'Personal Training';
-    const venue = document.getElementById('book-venue')?.value || 'Diani Area';
-    const timeSlot = document.getElementById('book-time')?.value || 'Anytime';
-    const notes = document.getElementById('book-notes')?.value || 'None';
+  bookingForm?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const isNameValid = validateBookingNameField();
+    const phoneResult = validateBookingPhoneField(phoneValidator);
+    const emailResult = validateBookingEmailField(emailValidator);
 
-    const leadMessage = `📋 NEW CONSULTATION BOOKING REQUEST:
-• Client Name: ${name}
-• WhatsApp/Phone: ${phone}
-• Email: ${email}
-• Selected Package: ${selectedPkg}
-• Preferred Venue: ${venue}
-• Preferred Time Window: ${timeSlot}
-• Goals / Notes: ${notes}`;
+    if (!isNameValid) {
+      nameInput?.focus();
+      return;
+    }
+    if (!phoneResult.isValid) {
+      phoneInput?.focus();
+      return;
+    }
+    if (!emailResult.isValid) {
+      emailInput?.focus();
+      return;
+    }
 
-    const trainerPhone = '254795619675';
-    const waUrl = `https://wa.me/${trainerPhone}?text=${encodeURIComponent(leadMessage)}`;
-    const mailtoUrl = `mailto:erickfrankboucher@gmail.com?subject=${encodeURIComponent(`New Booking Request - ${name}`)}&body=${encodeURIComponent(leadMessage)}`;
+    const bookingDetails = extractBookingFormDetails(
+      phoneResult.formattedFull,
+      emailResult.normalizedEmail
+    );
+    const leadMessage = contactService.formatBookingMessage(bookingDetails);
+    const whatsAppUrl = contactService.buildWhatsAppUrl(leadMessage);
+    const mailtoUrl = contactService.buildMailtoUrl(
+      `New Booking Request - ${bookingDetails.clientName}`,
+      leadMessage
+    );
 
-    // Populate Success Confirmation Card UI
-    const clientNameEl = document.getElementById('success-client-name');
-    const pkgEl = document.getElementById('success-pkg');
-    const venueEl = document.getElementById('success-venue');
-    const timeEl = document.getElementById('success-time');
-    const phoneEl = document.getElementById('success-phone');
-    const waLinkEl = document.getElementById('success-wa-link');
-
-    if (clientNameEl) clientNameEl.textContent = name.toUpperCase();
-    if (pkgEl) pkgEl.textContent = selectedPkg;
-    if (venueEl) venueEl.textContent = venue;
-    if (timeEl) timeEl.textContent = timeSlot;
-    if (phoneEl) phoneEl.textContent = phone;
-    if (waLinkEl) waLinkEl.href = waUrl;
-
-    // Morph UI: Hide Form & Show Animated Success Card
+    renderBookingSuccessCard(bookingDetails, whatsAppUrl);
     bookingForm.classList.add('hidden');
     bookingSuccessCard?.classList.remove('hidden');
-
-    // 1. Background Email Dispatch
-    window.location.href = mailtoUrl;
-
-    // 2. Background WhatsApp Dispatch in new tab
-    setTimeout(() => {
-      window.open(waUrl, '_blank');
-    }, 400);
+    dispatchBookingNotifications(mailtoUrl, whatsAppUrl, config.WHATSAPP_DISPATCH_DELAY_MS);
   });
 
-  // Reset Booking Form Handler
-  resetBookingBtn?.addEventListener('click', () => {
+  resetButton?.addEventListener('click', () => {
     bookingSuccessCard?.classList.add('hidden');
     bookingForm?.reset();
+    clearBookingValidationState();
+    resetCountrySelector?.();
     bookingForm?.classList.remove('hidden');
   });
-});
+}
+
+function validateBookingNameField() {
+  const nameInput = document.getElementById('book-name');
+  const feedback = document.getElementById('book-name-feedback');
+  const isValid = Boolean(nameInput?.value.trim().length >= 2);
+
+  nameInput?.classList.toggle('input-invalid', !isValid);
+  if (feedback) {
+    feedback.textContent = isValid ? '' : 'Please enter your full name.';
+  }
+  return isValid;
+}
+
+function validateBookingPhoneField(phoneValidator) {
+  const phoneInput = document.getElementById('book-phone');
+  const phoneGroup = document.getElementById('phone-input-group');
+  const countryCode = document.getElementById('book-country-code')?.value || 'KE';
+  const feedback = document.getElementById('book-phone-feedback');
+
+  const result = phoneValidator.validatePhone(phoneInput?.value || '', countryCode);
+  phoneGroup?.classList.toggle('input-invalid', !result.isValid);
+  if (feedback) {
+    feedback.textContent = result.isValid ? '' : result.error;
+  }
+  return result;
+}
+
+function validateBookingEmailField(emailValidator) {
+  const emailInput = document.getElementById('book-email');
+  const feedback = document.getElementById('book-email-feedback');
+  const result = emailValidator.validateEmail(emailInput?.value || '');
+
+  emailInput?.classList.toggle('input-invalid', !result.isValid);
+  if (feedback) {
+    feedback.innerHTML = '';
+    if (!result.isValid) {
+      feedback.appendChild(document.createTextNode(result.error));
+      if (result.suggestion) {
+        feedback.appendChild(document.createTextNode(' '));
+        const fixButton = document.createElement('button');
+        fixButton.type = 'button';
+        fixButton.className = 'underline text-lime-400 font-semibold ml-1';
+        fixButton.textContent = `Did you mean ${result.suggestion}?`;
+        fixButton.addEventListener('click', () => {
+          if (emailInput) emailInput.value = result.suggestion;
+          validateBookingEmailField(emailValidator);
+        });
+        feedback.appendChild(fixButton);
+      }
+    }
+  }
+  return result;
+}
+
+function clearBookingValidationState() {
+  ['book-name', 'book-email'].forEach((id) => {
+    document.getElementById(id)?.classList.remove('input-invalid');
+  });
+  document.getElementById('phone-input-group')?.classList.remove('input-invalid');
+  ['book-name-feedback', 'book-phone-feedback', 'book-email-feedback'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = '';
+  });
+}
+
+function preselectBookingPackage(targetPackage) {
+  if (!targetPackage) return;
+  const packageRadios = document.querySelectorAll('input[name="book-package"]');
+  const matchingRadio = Array.from(packageRadios).find((radio) =>
+    radio.value.toLowerCase().includes(targetPackage.toLowerCase())
+  );
+  if (matchingRadio) {
+    matchingRadio.checked = true;
+  }
+}
+
+function extractBookingFormDetails(formattedPhone, normalizedEmail) {
+  return {
+    clientName: document.getElementById('book-name')?.value.trim() || 'Client',
+    phone: formattedPhone || document.getElementById('book-phone')?.value || 'N/A',
+    email: normalizedEmail || document.getElementById('book-email')?.value || 'N/A',
+    selectedPackage: document.querySelector('input[name="book-package"]:checked')?.value || 'Personal Training',
+    venue: document.querySelector('input[name="book-venue"]:checked')?.value || 'Diani Area',
+    timeSlot: document.querySelector('input[name="book-time"]:checked')?.value || 'Anytime',
+    notes: document.getElementById('book-notes')?.value.trim() || 'None',
+  };
+}
+
+function renderBookingSuccessCard(bookingDetails, whatsAppUrl) {
+  const fieldMappings = {
+    'success-client-name': bookingDetails.clientName.toUpperCase(),
+    'success-pkg': bookingDetails.selectedPackage,
+    'success-venue': bookingDetails.venue,
+    'success-time': bookingDetails.timeSlot,
+    'success-phone': bookingDetails.phone,
+  };
+
+  Object.entries(fieldMappings).forEach(([elementId, textValue]) => {
+    const element = document.getElementById(elementId);
+    if (element) element.textContent = textValue;
+  });
+
+  const whatsAppLink = document.getElementById('success-wa-link');
+  if (whatsAppLink) whatsAppLink.href = whatsAppUrl;
+}
+
+function dispatchBookingNotifications(mailtoUrl, whatsAppUrl, delayMs) {
+  window.location.href = mailtoUrl;
+  setTimeout(() => {
+    window.open(whatsAppUrl, '_blank');
+  }, delayMs);
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('DOMContentLoaded', initializeApplication);
+}
