@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Transformation Blueprint Calculator | Kimogains Fitness</title>
+  <meta name="description" content="Calculate your exact daily calories, macros, and custom workout roadmap with Kimogains Fitness's free 4-Step Transformation Blueprint tool and PNG export.">
+  <link rel="canonical" href="https://www.kimogainsfitness.co.ke/blueprint">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-48.png">
+  <link rel="icon" type="image/png" sizes="96x96" href="assets/favicon-96.png">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Kimogains Fitness">
+  <meta property="og:locale" content="en_KE">
+  <meta property="og:url" content="https://www.kimogainsfitness.co.ke/blueprint">
+  <meta property="og:title" content="Free Transformation Blueprint Calculator | Kimogains Fitness">
+  <meta property="og:description" content="Calculate your exact daily calories, macros, and custom training roadmap in 60 seconds.">
+  <meta property="og:image" content="https://www.kimogainsfitness.co.ke/assets/kimogains_trainer.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config={darkMode:'class',theme:{extend:{colors:{lime:{300:'#E2FF66',400:'#CCFF00',500:'#A3E635'},dark:{900:'#0B0F17',800:'#131924',700:'#1F2937'}}}}};</script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="css/styles.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.kimogainsfitness.co.ke/"},{"@type":"ListItem","position":2,"name":"Transformation Blueprint","item":"https://www.kimogainsfitness.co.ke/blueprint"}]}</script>
+</head>
+<body class="bg-dark-900 text-slate-100 font-body antialiased selection:bg-lime-400 selection:text-black">
+  <header id="main-navbar" class="fixed top-0 left-0 right-0 z-50 py-5 bg-transparent">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between">
+        <a href="index.html" class="flex items-center gap-3 group"><div class="w-10 h-10 rounded-lg bg-lime-400 flex items-center justify-center text-black font-extrabold text-xl">K</div><div><span class="font-heading text-2xl text-white block leading-none">KIMO<span class="text-lime-400">GAINS</span></span><span class="text-[10px] text-slate-400 font-semibold">Fitness &amp; Coaching</span></div></a>
+        <nav class="hidden md:flex items-center gap-7">
+          <a href="index.html" class="nav-link text-sm font-medium text-slate-300 hover:text-lime-400">Home</a>
+          <a href="packages.html" class="nav-link text-sm font-medium text-slate-300 hover:text-lime-400">Packages</a>
+          <a href="transformations.html" class="nav-link text-sm font-medium text-slate-300 hover:text-lime-400">Transformations</a>
+          <a href="blueprint.html" class="nav-link text-sm font-semibold text-lime-400">Blueprint Wizard</a>
+          <a href="diani-personal-trainer.html" class="nav-link text-sm font-medium text-slate-300 hover:text-lime-400">Diani &amp; Ukunda</a>
+        </nav>
+        <div class="hidden sm:flex items-center gap-4"><a href="index.html#booking-section" class="btn-lime px-5 py-2.5 rounded-full text-sm">Book Consultation</a></div>
+        <button id="mobile-menu-btn" aria-label="Toggle Navigation Menu" class="md:hidden text-slate-300 hover:text-lime-400 p-2"><i data-lucide="menu" class="w-7 h-7"></i></button>
+      </div>
+    </div>
+    <div id="mobile-menu" class="hidden md:hidden bg-dark-800 border-b border-slate-800 px-4 pt-3 pb-6 space-y-3 mt-3">
+      <a href="index.html" class="nav-link block px-3 py-2 rounded-md text-base font-medium text-slate-200">Home</a>
+      <a href="packages.html" class="nav-link block px-3 py-2 rounded-md text-base font-medium text-slate-200">Training Packages</a>
+      <a href="transformations.html" class="nav-link block px-3 py-2 rounded-md text-base font-medium text-slate-200">Transformations</a>
+      <a href="blueprint.html" class="nav-link block px-3 py-2 rounded-md text-base font-semibold text-lime-400">Blueprint Wizard</a>
+      <a href="diani-personal-trainer.html" class="nav-link block px-3 py-2 rounded-md text-base font-medium text-slate-200">Diani &amp; Ukunda Guide</a>
+      <a href="index.html#booking-section" class="btn-lime w-full py-3 rounded-xl text-center font-bold block mt-4">Book Consultation</a>
+    </div>
+  </header>
+  <main class="pt-32 pb-24">
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center max-w-3xl mx-auto space-y-4 mb-12">
+        <h1 class="font-heading text-5xl sm:text-7xl text-white">FREE TRANSFORMATION <span class="text-lime-400">BLUEPRINT</span></h1>
+        <p class="text-slate-400 text-base sm:text-lg">Calculate your daily calories, protein/carb/fat targets, and download your custom PNG roadmap in 60 seconds.</p>
+      </div>
+      <div id="transformation-wizard" class="bg-dark-800 border border-slate-700/80 rounded-3xl p-6 sm:p-10 shadow-2xl max-w-4xl mx-auto">
+        
+        <!-- Header Progress Indicator -->
+        <div class="mb-10 space-y-4">
+          <div class="flex justify-between items-center text-xs font-bold text-slate-400">
+            <span>Diagnostic Progress</span>
+            <span id="wizard-step-text" class="text-lime-400">Step 1 of 4</span>
+          </div>
+
+          <div class="w-full bg-dark-900 h-2 rounded-full overflow-hidden border border-slate-800">
+            <div class="wizard-progress-bar bg-lime-400 h-full w-0 transition-colors duration-500"></div>
+          </div>
+
+          <!-- Step Indicators -->
+          <div class="grid grid-cols-4 gap-2 text-center text-[11px] font-bold">
+            <div class="wizard-step-indicator py-2 rounded-lg border bg-lime-400 text-black border-lime-400 transition-colors">1. Weight & Body</div>
+            <div class="wizard-step-indicator py-2 rounded-lg border bg-dark-900 text-slate-400 border-slate-700 transition-colors">2. Select Goal</div>
+            <div class="wizard-step-indicator py-2 rounded-lg border bg-dark-900 text-slate-400 border-slate-700 transition-colors">3. Timeline & Format</div>
+            <div class="wizard-step-indicator py-2 rounded-lg border bg-dark-900 text-slate-400 border-slate-700 transition-colors">4. Your Blueprint</div>
+          </div>
+        </div>
+
+        <!-- ================= STEP 1: WEIGHT & PHYSIQUE STATUS ================= -->
+        <div id="wizard-step-1" class="space-y-8">
+          <div class="border-b border-slate-700/60 pb-4">
+            <h3 class="font-heading text-3xl text-white">STEP 1: YOUR STARTING POINT</h3>
+            <p class="text-slate-400 text-sm">Tell us your current measurements and baseline physique state.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            
+            <!-- Gender & Unit Selection -->
+            <div class="space-y-6">
+              <div>
+                <label class="block text-xs font-bold text-slate-300 mb-3">Biological Gender</label>
+                <div class="grid grid-cols-2 gap-4">
+                  <label class="cursor-pointer">
+                    <input type="radio" name="wiz-gender" value="male" checked class="peer sr-only">
+                    <div class="py-3.5 text-center bg-dark-900 border border-slate-700 rounded-xl peer-checked:border-lime-400 peer-checked:bg-lime-400/10 peer-checked:text-lime-400 font-bold text-sm transition-colors flex items-center justify-center gap-2">
+                      <i data-lucide="user" class="w-4 h-4"></i> Male
+                    </div>
+                  </label>
+                  <label class="cursor-pointer">
+                    <input type="radio" name="wiz-gender" value="female" class="peer sr-only">
+                    <div class="py-3.5 text-center bg-dark-900 border border-slate-700 rounded-xl peer-checked:border-lime-400 peer-checked:bg-lime-400/10 peer-checked:text-lime-400 font-bold text-sm transition-colors flex items-center justify-center gap-2">
+                      <i data-lucide="user-check" class="w-4 h-4"></i> Female
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Weight Slider with Unit Toggle -->
+              <div>
+                <div class="flex justify-between items-center mb-2">
+                  <span class="text-xs font-bold text-slate-300">Current Weight</span>
+                  <div class="flex items-center bg-dark-900 p-1 rounded-lg border border-slate-800 text-xs font-bold">
+                    <button type="button" id="wiz-unit-kg" class="px-2.5 py-1 rounded-md bg-lime-400 text-black transition-colors">KG</button>
+                    <button type="button" id="wiz-unit-lbs" class="px-2.5 py-1 rounded-md bg-dark-900 text-slate-400 transition-colors">LBS</button>
+                  </div>
+                </div>
+                <div class="flex justify-between items-baseline mb-2">
+                  <span class="text-xs text-slate-400">Slide to adjust</span>
+                  <span id="wiz-weight-val" class="font-heading text-3xl text-lime-400">75 kg</span>
+                </div>
+                <input type="range" id="wiz-weight" min="40" max="160" value="75" class="w-full h-2 bg-dark-900 rounded-lg appearance-none cursor-pointer">
+              </div>
+
+              <!-- Age & Height Sliders -->
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <div class="flex justify-between text-xs font-bold text-slate-300 mb-1">
+                    <span>Age</span>
+                    <span id="wiz-age-val" class="text-lime-400">28 yrs</span>
+                  </div>
+                  <input type="range" id="wiz-age" min="16" max="75" value="28" class="w-full h-2 bg-dark-900 rounded-lg appearance-none cursor-pointer">
+                </div>
+                <div>
+                  <div class="flex justify-between text-xs font-bold text-slate-300 mb-1">
+                    <span>Height</span>
+                    <span id="wiz-height-val" class="text-lime-400">175 cm</span>
+                  </div>
+                  <input type="range" id="wiz-height" min="140" max="215" value="175" class="w-full h-2 bg-dark-900 rounded-lg appearance-none cursor-pointer">
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Current Physique State Cards -->
+            <div class="space-y-3">
+              <label class="block text-xs font-bold text-slate-300 mb-2">Current Physique Assessment</label>
+              
+              <label class="cursor-pointer block">
+                <input type="radio" name="wiz-physique" value="weight_loss_major" checked class="radio-card-input sr-only">
+                <div class="radio-card-content p-4 bg-dark-900 border border-slate-700 rounded-xl transition-colors flex items-center justify-between gap-4">
+                  <div class="flex items-center gap-3.5 flex-1 min-w-0 pr-2">
+                    <i data-lucide="scale" class="w-6 h-6 text-lime-400 shrink-0" aria-hidden="true"></i>
+                    <div class="min-w-0 flex-1">
+                      <h4 class="font-bold text-white text-sm">Major Weight Loss Target</h4>
+                      <p class="text-xs text-slate-400 mt-0.5 leading-normal">Carrying extra body fat, seeking significant overall weight loss</p>
+                    </div>
+                  </div>
+                  <span class="radio-card-badge shrink-0 px-3 py-1.5 rounded-lg text-xs font-extrabold transition-colors text-center min-w-[76px]">
+                    <span class="badge-unselected">Select</span>
+                    <span class="badge-selected">✓ Selected</span>
+                  </span>
+                </div>
+              </label>
+
+              <label class="cursor-pointer block">
+                <input type="radio" name="wiz-physique" value="recomp" class="radio-card-input sr-only">
+                <div class="radio-card-content p-4 bg-dark-900 border border-slate-700 rounded-xl transition-colors flex items-center justify-between gap-4">
+                  <div class="flex items-center gap-3.5 flex-1 min-w-0 pr-2">
+                    <i data-lucide="activity" class="w-6 h-6 text-lime-400 shrink-0" aria-hidden="true"></i>
+                    <div class="min-w-0 flex-1">
+                      <h4 class="font-bold text-white text-sm">Skinny-Fat / Soft Build</h4>
+                      <p class="text-xs text-slate-400 mt-0.5 leading-normal">Normal weight but lacking muscle tone and abdominal definition</p>
+                    </div>
+                  </div>
+                  <span class="radio-card-badge shrink-0 px-3 py-1.5 rounded-lg text-xs font-extrabold transition-colors text-center min-w-[76px]">
+                    <span class="badge-unselected">Select</span>
+                    <span class="badge-selected">✓ Selected</span>
+                  </span>
+                </div>
+              </label>
+
+              <label class="cursor-pointer block">
+                <input type="radio" name="wiz-physique" value="muscle_base" class="radio-card-input sr-only">
+                <div class="radio-card-content p-4 bg-dark-900 border border-slate-700 rounded-xl transition-colors flex items-center justify-between gap-4">
+                  <div class="flex items-center gap-3.5 flex-1 min-w-0 pr-2">
+                    <i data-lucide="dumbbell" class="w-6 h-6 text-lime-400 shrink-0" aria-hidden="true"></i>
+                    <div class="min-w-0 flex-1">
+                      <h4 class="font-bold text-white text-sm">Lean / Athletic Base</h4>
+                      <p class="text-xs text-slate-400 mt-0.5 leading-normal">Currently lean or active, ready to pack on muscle mass &amp; strength</p>
+                    </div>
+                  </div>
+                  <span class="radio-card-badge shrink-0 px-3 py-1.5 rounded-lg text-xs font-extrabold transition-colors text-center min-w-[76px]">
+                    <span class="badge-unselected">Select</span>
+                    <span class="badge-selected">✓ Selected</span>
+                  </span>
+                </div>
+              </label>
+
+              <label class="cursor-pointer block">
+                <input type="radio" name="wiz-physique" value="metabolic_reset" class="radio-card-input sr-only">
+                <div class="radio-card-content p-4 bg-dark-900 border border-slate-700 rounded-xl transition-colors flex items-center justify-between gap-4">
+                  <div class="flex items-center gap-3.5 flex-1 min-w-0 pr-2">
+                    <i data-lucide="zap" class="w-6 h-6 text-lime-400 shrink-0" aria-hidden="true"></i>
+                    <div class="min-w-0 flex-1">
+                      <h4 class="font-bold text-white text-sm">Metabolic &amp; Energy Reset</h4>
+                      <p class="text-xs text-slate-400 mt-0.5 leading-normal">Sedentary, low energy, starting from zero after a long break</p>
+                    </div>
+                  </div>
+                  <span class="radio-card-badge shrink-0 px-3 py-1.5 rounded-lg text-xs font-extrabold transition-colors text-center min-w-[76px]">
+                    <span class="badge-unselected">Select</span>
+                    <span class="badge-selected">✓ Selected</span>
+                  </span>
+                </div>
+              </label>
+
+            </div>
+
+          </div>
+
+          <div class="pt-6 border-t border-slate-800 flex justify-end">
+            <button type="button" id="btn-next-1" class="btn-lime px-8 py-3.5 rounded-xl text-base font-bold flex items-center gap-2">
+              Next: Select Your Goal</button>
+          </div>
+        </div>
+
+        <!-- ================= STEP 2: PRIMARY GOAL SELECTION ================= -->
+        <div id="wizard-step-2" class="hidden space-y-8">
+          <div class="border-b border-slate-700/60 pb-4">
+            <h3 class="font-heading text-3xl text-white">STEP 2: WHAT IS YOUR PRIMARY GOAL?</h3>
+            <p class="text-slate-400 text-sm">Choose what you want to achieve with your body transformation.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            
+            <label class="cursor-pointer block">
+              <input type="radio" name="wiz-goal" value="get_lean" checked class="radio-card-input sr-only">
+              <div class="radio-card-content p-6 bg-dark-900 border border-slate-700 rounded-2xl transition-colors space-y-3">
+                <div class="flex justify-between items-start">
+                  <i data-lucide="flame" class="w-7 h-7 text-lime-400" aria-hidden="true"></i>
+                  <span class="radio-card-badge px-2.5 py-1 rounded-md text-xs font-extrabold">
+                    <span class="badge-unselected">Most Popular</span>
+                    <span class="badge-selected">✓ Selected</span>
+                  </span>
+                </div>
+                <div>
+                  <h4 class="font-heading text-2xl text-white">GET LEAN &amp; SHRED FAT</h4>
+                  <p class="text-slate-400 text-xs mt-1">Caloric deficit protocol optimized to strip away body fat while preserving lean muscle mass.</p>
+                </div>
+              </div>
+            </label>
+
+            <label class="cursor-pointer block">
+              <input type="radio" name="wiz-goal" value="get_bigger" class="radio-card-input sr-only">
+              <div class="radio-card-content p-6 bg-dark-900 border border-slate-700 rounded-2xl transition-colors space-y-3">
+                <div class="flex justify-between items-start">
+                  <i data-lucide="dumbbell" class="w-7 h-7 text-lime-400" aria-hidden="true"></i>
+                  <span class="radio-card-badge px-2.5 py-1 rounded-md text-xs font-extrabold">
+                    <span class="badge-unselected">Hypertrophy</span>
+                    <span class="badge-selected">✓ Selected</span>
+                  </span>
+                </div>
+                <div>
+                  <h4 class="font-heading text-2xl text-white">GET BIGGER &amp; PACK ON MUSCLE</h4>
+                  <p class="text-slate-400 text-xs mt-1">Clean caloric surplus strategy designed for maximum muscle growth and strength progression.</p>
+                </div>
+              </div>
+            </label>
+
+            <label class="cursor-pointer block">
+              <input type="radio" name="wiz-goal" value="weight_loss" class="radio-card-input sr-only">
+              <div class="radio-card-content p-6 bg-dark-900 border border-slate-700 rounded-2xl transition-colors space-y-3">
+                <div class="flex justify-between items-start">
+                  <i data-lucide="shield-check" class="w-7 h-7 text-lime-400" aria-hidden="true"></i>
+                  <span class="radio-card-badge px-2.5 py-1 rounded-md text-xs font-extrabold">
+                    <span class="badge-unselected">Transformation</span>
+                    <span class="badge-selected">✓ Selected</span>
+                  </span>
+                </div>
+                <div>
+                  <h4 class="font-heading text-2xl text-white">MAJOR WEIGHT LOSS &amp; RESET</h4>
+                  <p class="text-slate-400 text-xs mt-1">Aggressive yet safe metabolic fat loss blueprint focused on substantial scale weight reduction.</p>
+                </div>
+              </div>
+            </label>
+
+            <label class="cursor-pointer block">
+              <input type="radio" name="wiz-goal" value="recomp" class="radio-card-input sr-only">
+              <div class="radio-card-content p-6 bg-dark-900 border border-slate-700 rounded-2xl transition-colors space-y-3">
+                <div class="flex justify-between items-start">
+                  <i data-lucide="zap" class="w-7 h-7 text-lime-400" aria-hidden="true"></i>
+                  <span class="radio-card-badge px-2.5 py-1 rounded-md text-xs font-extrabold">
+                    <span class="badge-unselected">Recomposition</span>
+                    <span class="badge-selected">✓ Selected</span>
+                  </span>
+                </div>
+                <div>
+                  <h4 class="font-heading text-2xl text-white">BODY RECOMPOSITION</h4>
+                  <p class="text-slate-400 text-xs mt-1">Swap fat for muscle at maintenance calories—ideal for building tone without dramatic weight changes.</p>
+                </div>
+              </div>
+            </label>
+
+          </div>
+
+          <div class="pt-6 border-t border-slate-800 flex justify-between items-center">
+            <button type="button" id="btn-back-2" class="px-6 py-3 text-slate-400 hover:text-white font-medium text-sm">← Back</button>
+            <button type="button" id="btn-next-2" class="btn-lime px-8 py-3.5 rounded-xl text-base font-bold flex items-center gap-2">
+              Next: Timeline & Setup</button>
+          </div>
+        </div>
+
+        <!-- ================= STEP 3: TIMELINE & FORMAT ================= -->
+        <div id="wizard-step-3" class="hidden space-y-8">
+          <div class="border-b border-slate-700/60 pb-4">
+            <h3 class="font-heading text-3xl text-white">STEP 3: TIMELINE & PREFERRED FORMAT</h3>
+            <p class="text-slate-400 text-sm">Choose your timeframe and coaching style preference.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            
+            <!-- Timeline Selector -->
+            <div>
+              <label for="wiz-timeline" class="block text-xs font-bold text-slate-300 mb-2">Target Transformation Timeframe</label>
+              <select id="wiz-timeline" class="w-full bg-dark-900 border border-slate-700 text-white rounded-xl py-3.5 px-4 text-sm focus:outline-none focus:border-lime-400">
+                <option value="8">8 Weeks (Rapid Jumpstart)</option>
+                <option value="12" selected>12 Weeks (Recommended Transformation Window)</option>
+                <option value="16">16 Weeks (Complete Physique Overhaul)</option>
+                <option value="24">24 Weeks (Long-Term Lifestyle Overhaul)</option>
+              </select>
+              <p class="text-xs text-slate-400 mt-2">12 weeks is our benchmark timeframe for 150+ successful transformations.</p>
+            </div>
+
+            <!-- Coaching Format & Location Selector -->
+            <div>
+              <label for="wiz-format" class="block text-xs font-bold text-slate-300 mb-2">Preferred Training Venue / Format</label>
+              <select id="wiz-format" class="w-full bg-dark-900 border border-slate-700 text-white rounded-xl py-3.5 px-4 text-sm focus:outline-none focus:border-lime-400">
+                <option value="home_visit" selected>Home / Villa Visit (Diani &amp; Ukunda Area)</option>
+                <option value="partner_gym">Frank's Recommended Partner Gym (Diani/Ukunda)</option>
+                <option value="client_gym">Your Preferred Gym / Resort Facility</option>
+                <option value="online">100% Online Performance Coaching (Global)</option>
+              </select>
+              <p class="text-xs text-slate-400 mt-2">Flexible venue options across Diani Beach, Ukunda, and Kwale County.</p>
+            </div>
+
+          </div>
+
+          <div class="pt-6 border-t border-slate-800 flex justify-between items-center">
+            <button type="button" id="btn-back-3" class="px-6 py-3 text-slate-400 hover:text-white font-medium text-sm">← Back</button>
+            <button type="button" id="btn-next-3" class="btn-lime px-8 py-3.5 rounded-xl text-base font-bold flex items-center gap-2 shadow-xl">
+              <i data-lucide="sparkles" class="w-5 h-5"></i> Generate My Custom Blueprint</button>
+          </div>
+        </div>
+
+        <!-- ================= STEP 4: CUSTOM BLUEPRINT RESULTS ================= -->
+        <div id="wizard-step-4" class="hidden space-y-8">
+          <div class="border-b border-slate-700/60 pb-4 text-center">
+            <h3 class="font-heading text-4xl text-white mt-2">YOUR PERSONALIZED <span class="text-lime-400">TRANSFORMATION BLUEPRINT</span></h3>
+            <p class="text-slate-300 text-sm mt-1">Based on your inputs, here are your calculated targets and recommended path forward.</p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            
+            <!-- Strategy & Targets Column (7 cols) -->
+            <div class="lg:col-span-7 space-y-6">
+              
+              <!-- Daily Calorie Display -->
+              <div class="bg-dark-900 border border-slate-700/80 rounded-2xl p-6 text-center space-y-2">
+                <span class="text-xs font-bold text-slate-400">Recommended Daily Intake</span>
+                <div class="flex items-baseline justify-center gap-2">
+                  <span id="wiz-out-calories" class="font-heading text-6xl text-lime-400">2,150</span>
+                  <span class="text-sm text-slate-300 font-bold">kcal / day</span>
+                </div>
+                <p id="wiz-out-strategy-text" class="text-xs text-slate-400 italic">Controlled Caloric Deficit (-500 kcal/day) tailored to your body weight.</p>
+              </div>
+
+              <!-- Macronutrient Target Split -->
+              <div class="grid grid-cols-3 gap-3 text-center">
+                <div class="bg-dark-900 p-4 rounded-xl border border-slate-800">
+                  <span class="text-[11px] text-slate-400 font-bold block">Protein</span>
+                  <span id="wiz-out-protein" class="font-heading text-3xl text-lime-400 block mt-1">165g</span>
+                </div>
+                <div class="bg-dark-900 p-4 rounded-xl border border-slate-800">
+                  <span class="text-[11px] text-slate-400 font-bold block">Carbs</span>
+                  <span id="wiz-out-carbs" class="font-heading text-3xl text-white block mt-1">210g</span>
+                </div>
+                <div class="bg-dark-900 p-4 rounded-xl border border-slate-800">
+                  <span class="text-[11px] text-slate-400 font-bold block">Fats</span>
+                  <span id="wiz-out-fat" class="font-heading text-3xl text-white block mt-1">60g</span>
+                </div>
+              </div>
+
+              <!-- BMR & TDEE Baselines -->
+              <div class="grid grid-cols-2 gap-3 text-xs">
+                <div class="bg-dark-900 p-3 rounded-lg border border-slate-800">
+                  <span class="text-slate-400 block">Basal Metabolic Rate (BMR)</span>
+                  <span id="wiz-out-bmr" class="font-bold text-white text-sm mt-0.5 block">1,680 kcal</span>
+                </div>
+                <div class="bg-dark-900 p-3 rounded-lg border border-slate-800">
+                  <span class="text-slate-400 block">Total Expenditure (TDEE)</span>
+                  <span id="wiz-out-tdee" class="font-bold text-white text-sm mt-0.5 block">2,650 kcal</span>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Program Match & WhatsApp Trigger Column (5 cols) -->
+            <div class="lg:col-span-5 bg-dark-900 border border-slate-700/80 rounded-2xl p-6 space-y-6">
+              
+              <div class="space-y-2">
+                <span class="text-xs font-bold text-lime-400">Target Completion Date</span>
+                <p id="wiz-out-target-date" class="font-heading text-3xl text-white">Nov 18, 2026</p>
+                <p class="text-xs text-slate-400">Estimated date to reach your target physique milestone.</p>
+              </div>
+
+              <div class="pt-4 border-t border-slate-800 space-y-2">
+                <span class="text-xs font-bold text-slate-400">Recommended Program Match</span>
+                <div class="p-3 bg-dark-800 rounded-xl border border-slate-700">
+                  <span id="wiz-out-matched-package" class="font-bold text-lime-400 text-sm block">Hybrid Transformation Program</span>
+                  <span class="text-[11px] text-slate-400">Includes 24/7 WhatsApp messaging with Coach Frank</span>
+                </div>
+              </div>
+
+              <!-- Primary WhatsApp Lead Trigger -->
+              <a id="wiz-whatsapp-btn" href="#" target="_blank" rel="noopener" class="btn-whatsapp w-full py-4 px-6 rounded-xl font-bold text-center flex items-center justify-center gap-3 shadow-2xl glow-whatsapp text-sm sm:text-base">
+                <i data-lucide="message-circle" class="w-5 h-5 shrink-0"></i>
+                <span>Send Blueprint to Frank on WhatsApp</span>
+              </a>
+
+              <!-- Secondary Download PNG Blueprint Trigger -->
+              <button type="button" id="wiz-download-png-btn" class="btn-outline-lime w-full py-3.5 px-6 rounded-xl font-bold text-center flex items-center justify-center gap-2.5 text-xs sm:text-sm transition-colors mt-3">
+                <i data-lucide="download" class="w-4 h-4 shrink-0"></i>
+                <span>Download Blueprint Image (PNG)</span>
+              </button>
+
+              <div class="text-center pt-2">
+                <button type="button" id="btn-reset-4" class="text-xs text-slate-400 hover:text-white underline">Start New Diagnostic</button>
+              </div>
+
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  
+    </section>
+  </main>
+  <footer class="footer-surface border-t border-slate-800/80 pt-14 pb-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-slate-400">
+      <div class="flex flex-wrap items-center gap-x-6 gap-y-2"><span>© 2026 Kimogains Fitness</span><a href="index.html" class="hover:text-lime-400">Home</a><a href="packages.html" class="hover:text-lime-400">Packages</a><a href="transformations.html" class="hover:text-lime-400">Transformations</a><a href="diani-personal-trainer.html" class="hover:text-lime-400">Diani &amp; Ukunda</a><a href="terms.html" class="hover:text-lime-400">Terms</a><a href="privacy.html" class="hover:text-lime-400">Privacy</a></div>
+      <div>Strategic Web Development by <a href="https://www.goldfishmarketing.co.ke" target="_blank" rel="noopener noreferrer" class="text-lime-400 font-semibold hover:underline">Goldfish Marketing</a></div>
+    </div>
+  </footer>
+  <script src="js/config.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/calculator.js"></script>
+  <script>lucide.createIcons();</script>
+</body>
+</html>
